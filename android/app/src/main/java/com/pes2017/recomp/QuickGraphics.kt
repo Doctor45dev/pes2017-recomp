@@ -58,8 +58,15 @@ object QuickGraphics {
         // Preset first: one tap sets everything below it, which can then be nudged.
         val presetGroup = RadioGroup(activity).apply { orientation = RadioGroup.HORIZONTAL }
         val tiers = DeviceProfile.Tier.values()
+        fun tierLabel(tier: DeviceProfile.Tier): String = activity.getString(
+            when (tier) {
+                DeviceProfile.Tier.LOW -> R.string.preset_low
+                DeviceProfile.Tier.MEDIUM -> R.string.preset_medium
+                DeviceProfile.Tier.HIGH -> R.string.preset_high
+            },
+        )
         val tierButtons = tiers.map { tier ->
-            RadioButton(activity).apply { text = tier.name.lowercase().replaceFirstChar { it.uppercase() }; id = View.generateViewId() }
+            RadioButton(activity).apply { text = tierLabel(tier); id = View.generateViewId() }
         }
         tierButtons.forEach { presetGroup.addView(it) }
         column.addView(label(activity.getString(R.string.qg_preset)))

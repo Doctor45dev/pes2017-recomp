@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings screen and the in-match "Graphics & performance" dialog.
+     Names that are part of the runtime's vocabulary stay as they are:
+     Wide/Big/Shared/Off, MSAA, FSR, FPS, GPU, PES17_* and the technical terms. -->
+<resources>
+    <!-- shared buttons -->
+    <string name="back">◀  Voltar</string>
+    <string name="close">Fechar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="reset">Redefinir</string>
+    <string name="done">Pronto</string>
+
+    <!-- in-match graphics and performance dialog (QuickGraphics.kt) -->
+    <string name="qg_menu">Gráficos e desempenho</string>
+    <string name="qg_title">Gráficos e desempenho</string>
+    <string name="qg_preset">Predefinição</string>
+    <string name="qg_scene">Resolução da cena: %1$d%%</string>
+    <string name="qg_scale">Resolução interna: %1$dx (1x = 1280x720; 2x ou 3x para GPUs potentes)</string>
+    <string name="qg_fps">Limite de quadros: %1$d</string>
+    <string name="qg_msaa">Suavização de bordas (MSAA)</string>
+    <string name="qg_fsr">Upscaler FSR</string>
+    <string name="qg_heat">Baixar a imagem quando o celular esquenta</string>
+    <string name="qg_load">Baixar a imagem quando a renderização atrasa</string>
+    <string name="qg_crowd">Torcida</string>
+    <string name="qg_lowmem">Modo de pouca memória (sem buffer de sombra)</string>
+    <string name="qg_apply">Aplicar e reiniciar</string>
+    <string name="qg_note">As opções de imagem são lidas quando a partida começa, então aplicar reinicia o jogo (leva mais ou menos o mesmo que abrir). Seus saves são mantidos.</string>
+
+    <!-- settings screen: tabs and section titles -->
+    <string name="tab_graphics">GRÁFICOS E DESEMPENHO</string>
+    <string name="tab_performance">DESEMPENHO</string>
+    <string name="tab_controls">CONTROLES E SOM</string>
+    <string name="tab_advanced">AVANÇADO</string>
+    <string name="tab_files">ARQUIVOS DO JOGO</string>
+    <string name="section_preset">Predefinição de qualidade</string>
+    <string name="section_display">Tela</string>
+    <string name="section_image_quality">Qualidade da imagem</string>
+    <string name="section_frame_rate">Taxa de quadros</string>
+    <string name="section_thermal">Calor e bateria</string>
+    <string name="section_rendering">Renderização</string>
+    <string name="section_memory">Memória e carregamento</string>
+    <string name="section_experiments">Experimentos (para caçar bugs)</string>
+    <string name="section_testing">Testes</string>
+    <string name="section_developer">Desenvolvedor</string>
+    <string name="section_hud">HUD de desempenho</string>
+    <string name="section_sound">Som</string>
+    <string name="section_controls">Controles</string>
+    <string name="section_files">Arquivos do jogo</string>
+    <string name="section_storage">Armazenamento</string>
+    <string name="section_saves">Dados de save</string>
+
+    <string name="advanced_warning">Para ajustes finos e diagnóstico. Os padrões servem para a maioria dos celulares; as abas Gráficos e Desempenho cobrem as mudanças do dia a dia.</string>
+    <string name="settings_help_strip">Cada mudança é guardada na hora e passa a valer quando a próxima partida começar. Pressione Voltar para retornar ao menu.</string>
+
+    <!-- presets -->
+    <string name="preset_label">Predefinição: %1$s</string>
+    <string name="preset_low">Baixo</string>
+    <string name="preset_medium">Médio</string>
+    <string name="preset_high">Alto</string>
+    <string name="preset_custom">Personalizado</string>
+    <string name="preset_detected">Este celular parece %1$s (%2$s; %3$s, %4$d núcleos rápidos a %5$d MHz, %6$.1f GB). Uma predefinição ajusta a qualidade de render, as regras de calor e de carga da GPU, a multisampling, o FSR, o limite de quadros e o modo de pouca memória; se você mudar qualquer um deles depois, a predefinição passa a ser Personalizado.</string>
+    <string name="preset_gpu_unknown">GPU desconhecida</string>
+
+    <!-- display -->
+    <string name="resolution">Resolução da tela: %1$d%%</string>
+    <string name="resolution_hint">Quantos pixels são desenhados na tela, como fração dela. A tela amplia o resultado. O PES desenha num 1280\u00d7720 fixo, então isso troca principalmente nitidez por bateria.</string>
+    <string name="widescreen">Tela cheia (preencher a tela)</string>
+    <string name="widescreen_hint">Alarga a câmera do jogo no formato do celular e preenche a tela toda em vez de mostrar faixas pretas nas laterais (PES17_ASPECT). Menus e o placar ficam esticados nas laterais. Vale a partir da próxima inicialização.</string>
+    <string name="ball_scale">Tamanho da bola: %1$d%%</string>
+    <string name="ball_scale_hint">Desenha a bola da partida nesse tamanho maior para acompanhá-la melhor numa tela pequena (PES17_BALL_SCALE). 100% é o tamanho original.</string>
+
+    <!-- image quality -->
+    <string name="scene_scale">Qualidade de render da partida: %1$d%%</string>
+    <string name="scene_scale_hint">O tamanho com que a cena 3D é desenhada antes de ser esticada para o quadro (PES17_SCENE_SCALE). 50%, 60% e 75% existem para celulares mais lentos; 75% desenha cerca de 44% menos pixels que o tamanho cheio.</string>
+    <string name="msaa">Suavizar bordas (multisampling)</string>
+    <string name="msaa_hint">Evita que as linhas finas do campo virem tracejado. Barato na maioria dos celulares; desligue se a partida engasgar.</string>
+    <string name="fsr">Upscaling mais nítido (FSR)</string>
+    <string name="fsr_hint">Usa um passe de upscale e nitidez FSR da AMD em vez de um esticamento simples. Custa alguns quadros num celular quente.</string>
+    <string name="fsr_sharp">Nitidez: %1$.1f</string>
+    <string name="crowd">Torcida do estádio</string>
+    <string name="crowd_hint">Desligado deixa as arquibancadas vazias e poupa o renderizador e a GPU do desenho da torcida, o que mantém o celular um pouco mais frio na partida. O jogo continua animando-a. Vale a partir da próxima vez que o jogo iniciar.</string>
+
+    <!-- frame rate -->
+    <string name="fps_limit">Limite de quadros: %1$d FPS</string>
+    <string name="fps_limit_off">Limite de quadros: desligado (60 FPS)</string>
+    <string name="fps_limit_hint">Tira a partida do ritmo de 60 Hz e a limita a essa quantidade de quadros por segundo (PES17_FPS_LIMIT). Mais baixo esquenta menos e dura mais. Numa tela de 60 Hz, 30 dá o movimento mais uniforme; de 35 a 55 pode tremer.</string>
+    <string name="prefer_60">Travar a tela em 60 Hz</string>
+    <string name="prefer_60_hint">O quadro do console é de 60 Hz. Travar evita ritmo irregular e economiza bateria em telas de 90/120 Hz.</string>
+    <string name="sustained_perf">Modo de desempenho sustentado</string>
+    <string name="sustained_perf_hint">Pede ao Android para fixar os clocks de CPU/GPU num nível estável. Em muitos celulares (incluindo Helio G85/G88) esse nível é um teto baixo, por isso vem DESLIGADO. Ligue só se notar throttling irregular.</string>
+    <string name="render_skip">Pular quadros para aliviar a GPU</string>
+    <string name="render_skip_hint">Desenha um quadro em cada dois e repete a imagem anterior no outro (PES17_RENDER_SKIP=2). A lógica da partida, o áudio e o tempo continuam rodando; só a imagem dos quadros pulados é reaproveitada. Economiza o passe pesado do mundo em metade dos quadros, ao custo de uma imagem menos fluida. Desligado por padrão; experimente antes a qualidade de cena em 50%. Vale a partir da próxima inicialização.</string>
+
+    <!-- CPU thread pinning: Wide/Big/Shared/Off are the runtime's own names -->
+    <string name="pinning_mode">Fixação de threads na CPU</string>
+    <string name="pinning_mode_hint">Onde as threads do jogo rodam. Wide (padrão em SoCs de 2 núcleos grandes, como o Helio G85): todos os núcleos menos o prime. Big: só os núcleos grandes. Shared: divide os núcleos grandes com o render. Off: deixa o escalonador decidir.</string>
+    <string name="pinning_wide">Wide (todos, menos o prime)</string>
+    <string name="pinning_big">Big (só os núcleos grandes)</string>
+    <string name="pinning_shared">Shared (big + render)</string>
+    <string name="pinning_off">Off (escalonador)</string>
+
+    <!-- heat and battery -->
+    <string name="heat_scale">Baixar a qualidade quando esquentar</string>
+    <string name="heat_scale_hint">A qualidade de render da partida acima vira o máximo em que a imagem é desenhada. Conforme o Android avisa que o celular está esquentando (moderado, severo, crítico), a imagem é reduzida, até 50%, antes de a GPU ser limitada, e volta a subir conforme esfria (PES17_HEAT_SCALE). Os degraus ficam alguns segundos; um deles aparece como a cena sendo redesenhada por um instante.</string>
+    <string name="perf_hint">Dica de desempenho do sistema</string>
+    <string name="perf_hint_hint">Conta ao Android quanto cada quadro demorou para que ele suba ou desça o clock da CPU e da GPU (PES17_HINT). Não faz nada num celular que recusa, como o Snapdragon 865 no Android 13; desligue se o celular esquentar mais com isso.</string>
+
+    <!-- HUD -->
+    <string name="hud_off">Desligado</string>
+    <string name="hud_minimal">Mínimo</string>
+    <string name="hud_normal">Normal</string>
+    <string name="hud_complete">Completo</string>
+    <string name="hud_level_hint">A leitura no canto superior esquerdo da partida. Mínimo: quadros por segundo. Normal: acrescenta tempo de quadro e temperatura. Completo: acrescenta CPU, memória e texturas numa segunda linha. Também na partida: pause e escolha \u201cHUD de desempenho\u201d.</string>
+    <string name="hud_menu">HUD de desempenho</string>
+
+    <!-- controls and sound -->
+    <string name="button_style">Rótulos dos botões</string>
+    <string name="button_style_playstation">PlayStation (\u2715 \u25CB \u25A1 \u25B3)</string>
+    <string name="button_style_xbox">Xbox (A B X Y)</string>
+    <string name="arrange_controls">Organizar os controles na tela</string>
+    <string name="arrange_controls_hint">Arraste um controle para mover, faça pinça ou use o controle de tamanho para redimensionar, e esconda os que não usa. Um controle solto sobre outro sai do caminho. Também na partida: pause e escolha \u201cEditar controles\u201d.</string>
+    <string name="arrange_hint">Toque num controle para pegá-lo</string>
+    <string name="touch_controls">Controles na tela</string>
+    <string name="use_gamepad">Usar controle físico</string>
+    <string name="gamepad_p2">O controle físico é o jogador 2 (teste)</string>
+    <string name="gamepad_p2_hint">Os controles na tela continuam no jogador 1; o primeiro controle físico comanda o jogador 2. Vale quando uma partida é iniciada.</string>
+    <string name="gamepad_hint">Desligue para ignorar controles por completo. Alguns celulares reportam um acessório como gamepad com um analógico fora do centro, o que faz um jogador correr sozinho.</string>
+    <string name="vibration">Vibração</string>
+    <string name="audio_on">Som</string>
+    <string name="edit_controls_where">O pad na tela é editado na partida: pause e escolha \u201cEditar controles\u201d.</string>
+
+    <!-- advanced: rendering, memory, testing -->
+    <string name="render_scale">Multiplicador de renderização interna: %1$dx</string>
+    <string name="render_scale_hint">Desenha a partida em 2x ou 3x o 1280\u00d7720 do console (PES17_SCALE). Exige muita GPU; deixe em 1x a menos que o celular tenha folga.</string>
+    <string name="load_scale">Baixar a qualidade quando a GPU atrasar</string>
+    <string name="load_scale_hint">Reduz a imagem um degrau quando os passes de render demoram demais para o quadro e sobe de volta quando há folga (PES17_LOAD_SCALE). Ele só vê o tempo de passe da GPU, que no Snapdragon 865 não era o que deixava a partida lenta, então raramente age lá. Experimental.</string>
+    <string name="low_memory">Modo de pouca memória</string>
+    <string name="low_memory_hint">Pula o grande buffer de sombra de vértices (PES17_NO_SHADOW). Use em celulares com 6 GB ou menos, ou se a partida for encerrada em segundo plano.</string>
+    <string name="texture_budget_auto">Memória de texturas: escolhida para este celular</string>
+    <string name="texture_budget">Memória de texturas: %1$d MB</string>
+    <string name="texture_hint">Quanto o cache de texturas pode guardar antes de soltar o que não é desenhado há tempo. Se deixado em paz, o runtime escolhe um valor a partir da memória deste celular.</string>
+    <string name="prewarm_all">Compilar todos os shaders na abertura</string>
+    <string name="prewarm_all_hint">Compila todo pipeline registrado antes da tela título em vez de durante o jogo. Abrir leva minutos com cache frio, mas depois o início da partida não tem engasgo de shader.</string>
+    <string name="frame_gen">Geração de quadros (30 para 60)</string>
+    <string name="frame_gen_hint">O jogo desenha 30 quadros por segundo e um quadro criado entre cada dois preenche as lacunas, então a tela de 60 Hz fica fluida por cerca de metade do trabalho e do calor. Movimentos rápidos podem ficar borrados. Liga o limite de 30 fps enquanto estiver ativo.</string>
+    <string name="black_guard">Proteção contra quadro preto (experimental)</string>
+    <string name="black_guard_hint">Para celulares em que a imagem pisca preto a cada três quadros: um quadro preto isolado é trocado pelo anterior. Lê todo quadro de volta, então custa velocidade. Vale a partir da próxima inicialização do jogo.</string>
+    <string name="show_stats">Mostrar contador de FPS</string>
+    <string name="hide_stats">Ocultar quadros por segundo</string>
+
+    <!-- experiments -->
+    <string name="experiments_hint">Para celulares com um bug de imagem, como piscada preta ou jogadores pretos. Mude uma opção por vez, reinicie o jogo, jogue uma partida e capture (CAPTURE) com o que você viu. Volte ao valor anterior se não ajudar. Vale a partir da próxima inicialização.</string>
+    <string name="arena_hint">Tamanho da arena de quadros, em MB. Celulares com muita memória usam uma grande por padrão; uma menor é o que os celulares que ficam certos usam.</string>
+    <string name="arena_auto">Auto</string>
+    <string name="exp_legacy">Caminho de renderização clássico</string>
+    <string name="exp_legacy_hint">Desenha com render passes e estado pré-compilado, como celulares antigos, em vez de renderização dinâmica.</string>
+    <string name="exp_no_table">Pular o passe da tabela de cores</string>
+    <string name="exp_no_table_hint">Mostra o quadro sem a tabela de cores do jogo.</string>
+    <string name="exp_bc_hw">Decodificação de textura por hardware na Adreno</string>
+    <string name="exp_bc_hw_hint">Deixa a GPU decodificar texturas BC em vez da CPU. Desligado por padrão na Qualcomm por causa de um piscar antigo.</string>
+    <string name="exp_dynamic_depth">Estado de profundidade por draw na Adreno</string>
+    <string name="exp_dynamic_depth_hint">Define profundidade, stencil e culling a cada draw em vez de embutir tudo nos pipelines (o padrão na Qualcomm é embutido).</string>
+
+    <!-- developer tools -->
+    <string name="developer_tools">Ferramentas de desenvolvedor</string>
+    <string name="developer_tools_hint">Mostra as ferramentas de depuração numa partida: o botão CAPTURE, o REC MACRO ao lado de Menu, a reprodução de macros no menu de pausa, o cartão de detalhes e o console do HUD, e as opções de teste abaixo. Deixe desligado para jogar.</string>
+
+    <!-- game files, saves and storage -->
+    <string name="entry_select_folder">SELECIONAR PASTA DO JOGO</string>
+    <string name="paths_line">Pasta do jogo:\n%1$s</string>
+    <string name="paths_none">Nenhuma pasta do jogo escolhida ainda.</string>
+    <string name="forget_install">Esquecer a pasta do jogo</string>
+    <string name="forget_explained">Os arquivos continuam no celular; o app só deixa de usá-los, e uma nova pasta pode ser escolhida. Se os arquivos ainda estiverem num lugar que o app procura, ele os encontra sozinho.</string>
+    <string name="allow_storage">Permitir acesso ao armazenamento</string>
+    <string name="storage_granted">Acesso ao armazenamento: permitido</string>
+    <string name="storage_not_granted">Acesso ao armazenamento: não permitido (necessário para rodar de uma pasta fora do app)</string>
+    <string name="storage_computing">Medindo…</string>
+    <string name="storage_line">%1$s: %2$s</string>
+    <string name="saves_files">Saves</string>
+    <string name="saves_summary">%1$d pacotes de save em %2$s: %3$s</string>
+    <string name="saves_none">Nenhum save ainda em %1$s.</string>
+    <string name="backup_saves">Fazer backup dos saves…</string>
+    <string name="restore_saves">Restaurar saves…</string>
+    <string name="saves_backup_hint">Master League, Become a Legend, dados de edição e ajustes, tudo num zip que você pode guardar em qualquer lugar (Downloads, Drive). Uma cópia também é feita automaticamente a cada vez que você inicia pelo launcher; as 5 últimas são mantidas. Restaurar mantém seus saves atuais como saves.before-restore-… ao lado deles.</string>
+    <string name="restore_from_file">De um arquivo de backup…</string>
+    <string name="restore_auto_entry">Automático: %1$s</string>
+    <string name="restore_confirm_title">Substituir seus saves?</string>
+    <string name="restore_confirm">Os saves que estão no celular agora são guardados de lado (não apagados) e os do backup tomam o lugar.</string>
+    <string name="restore">Restaurar</string>
+    <string name="backup_done">Backup de %1$d arquivos feito.</string>
+    <string name="restore_done">%1$d arquivos restaurados.</string>
+    <string name="backup_failed">O backup falhou: %1$s</string>
+    <string name="restore_failed">A restauração falhou: %1$s</string>
+    <string name="restore_game_running">Feche o jogo primeiro: os saves não podem ser substituídos enquanto ele está rodando.</string>
+    <string name="clear_shaders">Limpar cache de shaders</string>
+    <string name="clear_logs">Limpar logs</string>
+    <string name="shaders_cleared">Cache de shaders limpo. Os shaders são recompilados conforme você joga.</string>
+    <string name="logs_cleared">Logs limpos.</string>
+    <string name="captures_open">Gerenciar capturas</string>
+    <string name="view_log">Log</string>
+
+    <!-- the launcher's own menu entry for this screen -->
+    <string name="entry_settings">CONFIGURAÇÕES</string>
+</resources>
