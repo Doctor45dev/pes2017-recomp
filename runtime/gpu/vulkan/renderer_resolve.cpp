@@ -1065,6 +1065,15 @@ void vk::renderer::Swap(uint32_t frontBuffer)
     static bool presentedOnce = false;
     if (!presentedOnce) { presentedOnce = true; LOGI("renderer: first frame presented, from the resolve at %08X", frontBuffer); }
     if (!frame.image || frame.depth) return;
+    // PES17_RENDER_SKIP: the surface this present resolved from is the one a
+    // repeated frame drops (renderer_state.h). It is learned here, where the
+    // title names the screen's own source, instead of guessed from draw counts:
+    // the textures it draws into surfaces of their own must keep being made.
+    if (frame.from.pitch && frame.from.format && !frame.from.depth)
+    {
+        g.worldColourKey = frame.from;
+        g.haveWorldColourKey = true;
+    }
     if (!g.recording && !BeginFrame()) return;
     EndPass();
     if (Target* source = FindTarget(frame.from)) source->presented++;

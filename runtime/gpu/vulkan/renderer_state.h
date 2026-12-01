@@ -496,6 +496,16 @@ namespace vk::renderer::detail
         // draws are dropped and the previous finished image is shown instead.
         bool skipFrame = false;
         uint64_t skippedDraws = 0;
+        // PES17_RENDER_SKIP_ALL: drop every colour/depth draw, not only the
+        // presented surface's. The pre-fix behaviour, kept for A/B runs.
+        bool skipAllDraws = false;
+        // The colour surface the presented frame was resolved from
+        // (renderer_resolve.cpp). A repeated frame drops only the draws into
+        // this surface; the textures the title renders into surfaces of their
+        // own keep being made, so the next drawn frame does not sample them
+        // black.
+        TargetKey worldColourKey{};
+        bool haveWorldColourKey = false;
         // The frame each image last held, which the window must have taken
         // before the image is drawn over.
         uint64_t presentSerial[kPresentImages]{};

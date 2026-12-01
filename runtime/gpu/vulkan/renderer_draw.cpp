@@ -949,16 +949,28 @@ void vk::renderer::Draw(const gpu::RegisterFile& r, const DrawCall& call)
             ClearAliasedStencil(*depthTarget, depthInfo.BaseTile(), clearRef.Reference());
     }
 
-    // PES17_RENDER_SKIP: this frame is one the skip repeats. Colour and depth
-    // writes are dropped here -- after the clears and after any vertex shader
-    // that writes guest memory ran above, so state the title reads back stays
-    // right -- and renderer_frame.cpp shows the previous finished image instead.
-    // Draws with no colour or depth write (the memory-only steps) still run.
+    // PES17_RENDER_SKIP: this frame is one the skip repeats. Only the world's
+    // own colour surface is dropped: the surfaces the title renders other
+    // textures into (kits, faces, shadow atlases) still draw, so the next drawn
+    // frame does not sample them black. Memory-only draws ran above, clears ran
+    // above, and renderer_frame.cpp shows the previous finished image instead.
     if (!g.recording && !BeginFrame()) { Skip("no command buffer"); return; }
     if (g.skipFrame && ((r[gpu::RB_COLOR_MASK] & 0xFFFF) || depthState.ZWrite()))
     {
-        g.skippedDraws++;
-        return;
+        const uint32_t format = uint32_t(ColourFormatFor(colour.Format()));
+        // The surface as the draw declares it and as a clearing rectangle's
+        // sample/pitch pairing may re-describe it: the presented frame's key is
+        // the former, and the latter is what the draws into it are keyed by.
+        const TargetKey drawnKey{ colour.BaseTile(), usePitch, format, useSamples, false };
+        const TargetKey surfaceKey{ colour.BaseTile(), surface.Pitch(), format,
+                                    surface.MsaaSamples(), false };
+        if (g.skipAllDraws ||
+            (g.haveWorldColourKey &&
+             (drawnKey == g.worldColourKey || surfaceKey == g.worldColourKey)))
+        {
+            g.skippedDraws++;
+            return;
+        }
     }
 
     // Both keys carry the surface's sample count, so the two agree unless a

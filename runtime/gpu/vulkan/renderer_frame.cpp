@@ -31,6 +31,7 @@ namespace vk::renderer::detail
         {
             bool read = false;        // whether PES17_RENDER_SKIP was looked at
             uint32_t every = 0;       // 0 or 1 is off
+            bool all = false;         // PES17_RENDER_SKIP_ALL: drop every colour/depth draw
             uint64_t counter = 0;     // match frames seen, for the pattern
             bool next = false;        // what the frame about to begin does
             bool open = false;        // a frame is recording (BeginFrame can run again mid-frame)
@@ -46,6 +47,10 @@ namespace vk::renderer::detail
             {
                 g_renderSkip.read = true;
                 g_renderSkip.every = uint32_t(std::min<uint64_t>(env::Number("PES17_RENDER_SKIP"), 30));
+                // The old behaviour, for A/B runs: drop everything instead of
+                // only the presented surface. It is what made some players go
+                // black when the title's other surfaces were skipped too.
+                g_renderSkip.all = env::Flag("PES17_RENDER_SKIP_ALL");
                 if (g_renderSkip.every > 1)
                     LOGI("renderer: PES17_RENDER_SKIP=%u: one frame in %u is drawn, the rest repeated",
                          g_renderSkip.every, g_renderSkip.every);
@@ -120,6 +125,7 @@ namespace vk::renderer::detail
             g.skipFrame = g_renderSkip.next;
             g_renderSkip.next = false;
             g.skippedDraws = 0;
+            g.skipAllDraws = g_renderSkip.all;
             g_renderSkip.open = true;
         }
         g.recording = true;
@@ -453,6 +459,19 @@ namespace vk::renderer::detail
         // world or when it is one whose draws were dropped in its place. The
         // frame after this one is chosen here, before its draws record.
         const bool didSkip = g.skipFrame && g.skippedDraws > 0;
+        // A skipped frame whose surface matched no draw saves nothing: the
+        // presented image is not the one drawn into (the key learned at Swap is
+        // stale, or the title presents a surface it barely draws to). Say so
+        // once in a while instead of silently repeating frames for free.
+        if (g.skipFrame && !didSkip)
+        {
+            static uint64_t unmatched = 0, told = 0;
+            if (++unmatched % 600 == 0 && told++ < 4)
+                LOGW("renderer: render skip: no draw matched the presented surface"
+                     " (tile %u pitch %u fmt %u x%u); the skip is not saving anything",
+                     g.worldColourKey.baseTile, g.worldColourKey.pitch,
+                     g.worldColourKey.format, g.worldColourKey.samples);
+        }
         {
             const uint32_t every = SkipRatio();
             const bool matchFrame = worldDrawn || didSkip;
