@@ -161,10 +161,15 @@ class TouchOverlayView @JvmOverloads constructor(
 
     /** Buttons first, the look area last: it sits under everything. */
     private fun elementAt(x: Float, y: Float, includeHidden: Boolean = false): ControlElement? {
-        for (element in layout.elements) {
-            if (element.kind == ControlKind.LOOK) continue
-            if (!element.visible && !includeHidden) continue
-            if (hit(element, x, y)) return element
+        // In the editor, the visible control under a hidden alternative wins;
+        // a hidden overlapping D-pad/stick must still be selectable afterward.
+        for (pass in 0..(if (includeHidden) 1 else 0)) {
+            for (element in layout.elements) {
+                if (element.kind == ControlKind.LOOK) continue
+                if (pass == 0 && !element.visible) continue
+                if (pass == 1 && element.visible) continue
+                if (hit(element, x, y)) return element
+            }
         }
         for (element in layout.elements) {
             if (element.kind != ControlKind.LOOK) continue
@@ -193,7 +198,7 @@ class TouchOverlayView @JvmOverloads constructor(
                 ControlKind.TRIGGER -> if (on) {
                     if (element.value == 0) leftTrigger = 255 else rightTrigger = 255
                 }
-                ControlKind.STICK -> {
+                ControlKind.STICK, ControlKind.DPAD -> {
                     val position = stickPositions[element.id]
                     if (position != null) {
                         if (element.value == 0) {
@@ -266,6 +271,7 @@ class TouchOverlayView @JvmOverloads constructor(
                     val element = claims[id] ?: continue
                     when (element.kind) {
                         ControlKind.STICK -> { moveStick(element, x, y); changed = true }
+                        ControlKind.DPAD -> { moveDpad(element, x, y); changed = true }
                         else -> Unit
                     }
                 }
@@ -310,6 +316,7 @@ class TouchOverlayView @JvmOverloads constructor(
         claims[pointerId] = element
         when (element.kind) {
             ControlKind.STICK -> moveStick(element, x, y)
+            ControlKind.DPAD -> moveDpad(element, x, y)
             ControlKind.BUTTON, ControlKind.TRIGGER -> {
                 if (element.toggle) {
                     if (!toggled.remove(element.id)) toggled.add(element.id)
@@ -330,7 +337,7 @@ class TouchOverlayView @JvmOverloads constructor(
         }
         val element = claims.remove(pointerId) ?: return false
         when (element.kind) {
-            ControlKind.STICK -> stickPositions.remove(element.id)
+            ControlKind.STICK, ControlKind.DPAD -> stickPositions.remove(element.id)
             else -> held.remove(element.id)
         }
         return true
@@ -342,6 +349,21 @@ class TouchOverlayView @JvmOverloads constructor(
         lookLastX = x
         lookLastY = y
         if (dx != 0f || dy != 0f) NativeBridge.nativeLookDelta(dx, dy)
+    }
+
+    private fun moveDpad(element: ControlElement, x: Float, y: Float) {
+        val r = radius(element)
+        val dx = ((x - centreX(element)) / r).coerceIn(-1f, 1f)
+        val dy = (-(y - centreY(element)) / r).coerceIn(-1f, 1f)
+        val threshold = 0.28f
+        var horizontal = if (dx > threshold) 1f else if (dx < -threshold) -1f else 0f
+        var vertical = if (dy > threshold) 1f else if (dy < -threshold) -1f else 0f
+        // Keep diagonal speed equal to cardinal speed.
+        if (horizontal != 0f && vertical != 0f) {
+            horizontal *= 0.7071068f
+            vertical *= 0.7071068f
+        }
+        stickPositions[element.id] = floatArrayOf(horizontal, vertical)
     }
 
     private fun moveStick(element: ControlElement, x: Float, y: Float) {
@@ -502,6 +524,7 @@ class TouchOverlayView @JvmOverloads constructor(
             when (element.kind) {
                 ControlKind.LOOK -> drawLook(canvas, element, faded)
                 ControlKind.STICK -> drawStick(canvas, element, alpha, faded)
+                ControlKind.DPAD -> drawDpad(canvas, element, alpha, faded)
                 ControlKind.BUTTON, ControlKind.TRIGGER -> drawButton(canvas, element, alpha, faded)
             }
             if (editing && element === selected) drawSelection(canvas, element)
@@ -862,6 +885,52 @@ class TouchOverlayView @JvmOverloads constructor(
         canvas.drawCircle(knobX - dotOffset, knobY, dotRadius, dimplePaint)
         // Right dot
         canvas.drawCircle(knobX + dotOffset, knobY, dotRadius, dimplePaint)
+    }
+
+    private fun drawDpad(canvas: Canvas, element: ControlElement, alpha: Float, faded: Boolean) {
+        val r = radius(element)
+        val cx = centreX(element)
+        val cy = centreY(element)
+        val fade = if (faded) 0.45f else 1f
+        val direction = stickPositions[element.id] ?: floatArrayOf(0f, 0f)
+        fill.color = Color.argb((alpha * fade * 110).toInt().coerceIn(0, 255), 16, 20, 26)
+        canvas.drawCircle(cx, cy, r, fill)
+        stroke.color = Color.argb((alpha * fade * 150).toInt().coerceIn(0, 255), 100, 116, 139)
+        stroke.strokeWidth = max(2f, 2.5f * density)
+        canvas.drawCircle(cx, cy, r - stroke.strokeWidth * 0.5f, stroke)
+
+        val half = r * 0.28f
+        val dirs = arrayOf(
+            floatArrayOf(0f, -1f), floatArrayOf(0f, 1f),
+            floatArrayOf(-1f, 0f), floatArrayOf(1f, 0f),
+        )
+        for ((index, dir) in dirs.withIndex()) {
+            // Guest Y grows upwards (moveDpad negates the screen delta), so a
+            // positive direction[1] means "up" and lights the top triangle.
+            val active = when (index) {
+                0 -> direction[1] > 0f
+                1 -> direction[1] < 0f
+                2 -> direction[0] < 0f
+                else -> direction[0] > 0f
+            }
+            fill.color = Color.argb((alpha * fade * (if (active) 235 else 125)).toInt().coerceIn(0, 255),
+                if (active) 56 else 38, if (active) 189 else 46, if (active) 248 else 58)
+            path.reset()
+            if (dir[1] < 0) {
+                path.moveTo(cx, cy - r * 0.76f); path.lineTo(cx - half, cy - r * 0.20f); path.lineTo(cx + half, cy - r * 0.20f)
+            } else if (dir[1] > 0) {
+                path.moveTo(cx, cy + r * 0.76f); path.lineTo(cx - half, cy + r * 0.20f); path.lineTo(cx + half, cy + r * 0.20f)
+            } else if (dir[0] < 0) {
+                path.moveTo(cx - r * 0.76f, cy); path.lineTo(cx - r * 0.20f, cy - half); path.lineTo(cx - r * 0.20f, cy + half)
+            } else {
+                path.moveTo(cx + r * 0.76f, cy); path.lineTo(cx + r * 0.20f, cy - half); path.lineTo(cx + r * 0.20f, cy + half)
+            }
+            path.close()
+            canvas.drawPath(path, fill)
+        }
+        text.textSize = r * 0.16f
+        text.color = Color.argb((alpha * fade * 150).toInt().coerceIn(0, 255), 226, 232, 240)
+        canvas.drawText("D-PAD", cx, cy - (text.descent() + text.ascent()) * 0.5f, text)
     }
 
     private fun drawLook(canvas: Canvas, element: ControlElement, faded: Boolean) {

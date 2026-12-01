@@ -192,6 +192,17 @@ class Prefs(context: Context) {
         set(value) = store.edit().putBoolean(KEY_MSAA, value).apply()
 
     /**
+     * CPU thread pinning mode (PES17_PINNING): wide / big / shared / off.
+     * - wide (default on 2-big-core SoCs like Helio G85/G88): guest threads use all cores except the prime core
+     * - big: guest threads use only the big cores
+     * - shared: guest threads share big cores with render/worker threads
+     * - off: no affinity, let the scheduler decide
+     */
+    var pinningMode: String
+        get() = store.getString(KEY_PINNING, "wide") ?: "wide"
+        set(value) = store.edit().putString(KEY_PINNING, value).apply()
+
+    /**
      * How much of the phone's memory the texture cache may hold. Zero means
      * "let the runtime decide from the device"
      * (runtime/gpu/vulkan/texture_cache.cpp).
@@ -241,6 +252,25 @@ class Prefs(context: Context) {
     var prefer60Hz: Boolean
         get() = store.getBoolean(KEY_60HZ, true)
         set(value) = store.edit().putBoolean(KEY_60HZ, value).apply()
+
+    /**
+     * Sustained performance mode (Window.setSustainedPerformanceMode).
+     * On many phones (Helio G85/G88 included) the "steady" ceiling is a low one,
+     * causing worse performance. Default OFF.
+     */
+    var sustainedPerformance: Boolean
+        get() = store.getBoolean(KEY_SUSTAINED, false)
+        set(value) = store.edit().putBoolean(KEY_SUSTAINED, value).apply()
+
+    /**
+     * Render skip (PES17_RENDER_SKIP=2): draws one frame in two and repeats the
+     * previous image for the other, saving the heavy world pass on those frames.
+     * The simulation and the swap path are untouched. Off by default; it trades
+     * motion smoothness for a lighter GPU load.
+     */
+    var renderSkip: Boolean
+        get() = store.getBoolean(KEY_RENDER_SKIP, false)
+        set(value) = store.edit().putBoolean(KEY_RENDER_SKIP, value).apply()
 
     // ---- sound ------------------------------------------------------------
 
@@ -390,11 +420,14 @@ class Prefs(context: Context) {
 
         private const val KEY_RENDER_SCALE = "renderScale"
         private const val KEY_MSAA = "multisampling"
+        private const val KEY_PINNING = "pinningMode"
         private const val KEY_TEXTURE_MB = "textureBudgetMB"
         private const val KEY_SHOW_STATS = "showStats"
         private const val KEY_HUD_LEVEL = "hudLevel"
         private const val KEY_DEV_TOOLS = "developerTools"
         private const val KEY_60HZ = "prefer60Hz"
+        private const val KEY_SUSTAINED = "sustainedPerformance"
+        private const val KEY_RENDER_SKIP = "renderSkip"
         private const val KEY_AUDIO = "audio"
         private const val KEY_TOUCH = "touchControls"
         private const val KEY_GAMEPAD = "gamepad"

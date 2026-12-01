@@ -492,6 +492,10 @@ namespace vk::renderer::detail
         const uint8_t* readBackMapped = nullptr;
         VkDeviceMemory presentMemory[kPresentImages]{};
         uint32_t presentIndex = 0;
+        // PES17_RENDER_SKIP (renderer_frame.cpp): this frame's colour and depth
+        // draws are dropped and the previous finished image is shown instead.
+        bool skipFrame = false;
+        uint64_t skippedDraws = 0;
         // The frame each image last held, which the window must have taken
         // before the image is drawn over.
         uint64_t presentSerial[kPresentImages]{};

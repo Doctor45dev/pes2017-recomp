@@ -803,7 +803,9 @@ namespace
     bool PersistCache()
     {
         const char* value = env::Text("PES17_PERSIST_PIPELINE_CACHE");
-        return !(value && value[0] == '0');
+        if (value && value[0]) return value[0] != '0';
+        // Default ON for Mali (vendor 0x13B5) — modern drivers handle cache blobs correctly.
+        return IsMali();
     }
 
     void CreateCache()
@@ -1039,6 +1041,7 @@ bool     vk::pipeline::LegacyMode() { return g.legacyMode; }
 bool     vk::pipeline::StaticStates() { return g.staticStates; }
 bool     vk::pipeline::TextureCompressionBC() { return g.textureCompressionBC; }
 bool     vk::pipeline::AstcSampled() { return g.astcSampled; }
+bool     vk::pipeline::IsMali() { return g.deviceProperties.vendorID == 0x13B5; }
 bool     vk::pipeline::BcFormatSampled(uint32_t xenosFormat)
 {
     switch (xenosFormat)

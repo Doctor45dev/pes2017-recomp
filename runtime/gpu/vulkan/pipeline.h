@@ -65,6 +65,8 @@ namespace vk::pipeline
     bool     BcFormatSampled(uint32_t xenosFormat);
     // Whether ASTC 4x4 LDR (UNORM and sRGB) can be sampled, linear-filtered and copied to.
     bool     AstcSampled();
+    // Whether the GPU is a Mali (vendor 0x13B5) — used for Mali-specific defaults.
+    bool     IsMali();
 
     // The device has one queue, and the window thread and the GPU thread both
     // submit to it; Vulkan requires a queue to be externally synchronised.

@@ -54,9 +54,8 @@ namespace
         return uint64_t(value);
     }
 
-    // The cores that clock highest. Within 15% of the fastest counts as big,
-    // which puts a 2+2+4 cluster's prime and performance cores together and
-    // leaves the little ones out.
+    // Prefer the kernel's capacity ranking: maximum clock alone misclassifies
+    // Cortex-A55 cores on SoCs such as Helio G85 as fast.
     void FindCores()
     {
         CPU_ZERO(&g_bigCores);
@@ -65,7 +64,10 @@ namespace
         g_coreCount = uint32_t(std::clamp<long>(configured, 1, CPU_SETSIZE));
 
         std::vector<uint64_t> maximum(g_coreCount, 0);
+        std::vector<uint64_t> capacity(g_coreCount, 0);
         uint64_t fastest = 0;
+        uint64_t maxCapacity = 0;
+        bool haveCapacity = true;
         for (uint32_t cpu = 0; cpu < g_coreCount; cpu++)
         {
             CPU_SET(int(cpu), &g_allCores);
@@ -74,8 +76,12 @@ namespace
                           "/sys/devices/system/cpu/cpu%u/cpufreq/cpuinfo_max_freq", cpu);
             maximum[cpu] = ReadNumber(path);
             fastest = std::max(fastest, maximum[cpu]);
+            std::snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%u/cpu_capacity", cpu);
+            capacity[cpu] = ReadNumber(path);
+            if (!capacity[cpu]) haveCapacity = false;
+            maxCapacity = std::max(maxCapacity, capacity[cpu]);
         }
-        if (!fastest)
+        if (!fastest && !maxCapacity)
         {
             // No cpufreq to read (an emulator, a locked-down kernel): every
             // core is as good as the next.
@@ -83,12 +89,12 @@ namespace
             g_bigCoreCount = g_coreCount;
             return;
         }
-        // Within ~30% captures both prime and performance/mid cores on tri-cluster
-        // SoCs (such as Google Tensor 2+2+4 or Snapdragon 1+3+4), while excluding
-        // low-frequency efficiency cores (Cortex-A55/A510).
-        const uint64_t threshold = fastest - fastest / 3;
+        const uint64_t threshold = haveCapacity && maxCapacity
+            ? maxCapacity - maxCapacity / 10
+            : fastest - fastest / 3;
         for (uint32_t cpu = 0; cpu < g_coreCount; cpu++)
-            if (maximum[cpu] >= threshold) { CPU_SET(int(cpu), &g_bigCores); g_bigCoreCount++; }
+            if ((haveCapacity && maxCapacity ? capacity[cpu] : maximum[cpu]) >= threshold)
+            { CPU_SET(int(cpu), &g_bigCores); g_bigCoreCount++; }
 
         // If we found at least 2 fast cores, keep them; otherwise (e.g. single-core
         // or uniform cluster) use all cores.
@@ -97,8 +103,9 @@ namespace
             g_bigCores = g_allCores;
             g_bigCoreCount = g_coreCount;
         }
-        LOGI("perf: %u cores, %u of them fast (%llu kHz)", g_coreCount, g_bigCoreCount,
-             (unsigned long long)fastest);
+        LOGI("perf: %u cores, %u fast by %s (max %llu)", g_coreCount, g_bigCoreCount,
+             haveCapacity && maxCapacity ? "capacity" : "frequency",
+             (unsigned long long)(haveCapacity && maxCapacity ? maxCapacity : fastest));
     }
 
     uint64_t MemInfoKB(const char* key)
@@ -326,8 +333,8 @@ void android::perf::PrewarmBudget(uint32_t& maxSync, uint32_t& deadlineMs)
 {
     std::call_once(g_cpusOnce, FindCores);
     const uint32_t totalMB = TotalMemoryMB();
-    if (totalMB >= 8000 && g_bigCoreCount >= 4) { maxSync = 40; deadlineMs = 600; }
-    else if (totalMB >= 6000)                   { maxSync = 25; deadlineMs = 400; }
+    if (totalMB >= 7500 && g_bigCoreCount >= 2) { maxSync = 40; deadlineMs = 600; }
+    else if (totalMB >= 5500)                   { maxSync = 25; deadlineMs = 400; }
     else                                        { maxSync = 15; deadlineMs = 250; }
     const uint64_t overrideMax = env::Number("PES17_PREWARM_MAX");
     const uint64_t overrideMs = env::Number("PES17_PREWARM_MS");
@@ -369,7 +376,7 @@ void android::perf::ApplyMemoryDefaults()
     // negotiable; what is left over is what the renderer may cache. A sixth of
     // the device's memory keeps a 4 GB phone alive with room for the system.
     uint32_t textureMB = std::clamp(totalMB / 6, 128u, 1024u);
-    if (totalMB >= 12000) textureMB = 1536;
+    if (totalMB >= 11000) textureMB = 1536;
     char text[32];
     std::snprintf(text, sizeof text, "%u", textureMB);
     setenv("PES17_TEXTURE_BUDGET_MB", text, 0);
@@ -381,7 +388,7 @@ void android::perf::ApplyMemoryDefaults()
 
     // The upload arena is committed up front, so it is 512 MB of resident
     // memory on a device that does not have it to spare.
-    const uint32_t arenaMB = totalMB >= 8000 ? 384u : totalMB >= 6000 ? 256u : 192u;
+    const uint32_t arenaMB = totalMB >= 7500 ? 384u : totalMB >= 5500 ? 256u : 192u;
     std::snprintf(text, sizeof text, "%u", arenaMB);
     setenv("PES17_ARENA_MB", text, 0);
 

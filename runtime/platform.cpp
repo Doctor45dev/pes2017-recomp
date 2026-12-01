@@ -240,6 +240,22 @@ namespace
             }
             if (!topo.perfMask) topo.perfMask = topo.primeMask;
             if (!topo.workerMask) topo.workerMask = topo.perfMask;
+
+            // Two-big-core SoC (e.g., Helio G85/G88: 2×A75 + 6×A55): the default
+            // pinning puts ~60 guest threads on ONE perf core. Switch to "wide":
+            // perfMask = all big cores + little cores, primeMask = first big only.
+            if (maxCpus >= 8)
+            {
+                uint32_t bigMask = 0;
+                for (const auto& c : freqs)
+                    if (c.freq >= maxFreq * 91 / 100) bigMask |= (1u << c.id);
+                if (bigMask && __builtin_popcount(bigMask) == 2)
+                {
+                    // Exactly 2 big cores of equal max frequency → wide default.
+                    topo.perfMask = bigMask | topo.workerMask;
+                    topo.workerMask = topo.perfMask;
+                }
+            }
         }
         else
         {

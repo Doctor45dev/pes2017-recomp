@@ -24,9 +24,11 @@
 #include "../gpu/vulkan/texture_cache.h"
 #include "../gpu/vulkan/pipeline.h"
 #include "../gpu/vulkan/renderer_state.h"
+#include "../gpu/internal.h"
 #include "../console.h"
 #include "../online/service.h"
 #include "../kernel/yield_backoff.h"
+#include <sys/resource.h>
 
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
@@ -88,6 +90,9 @@ namespace
     uint64_t g_lastPresented = 0;
     std::chrono::steady_clock::time_point g_lastStatsAt{};
     float g_fps = 0;
+    uint64_t g_statsLastCpuPresented = 0, g_statsLastFencePresented = 0;
+    double g_statsLastCpuSeconds = 0.0;
+    uint64_t g_statsLastFenceCalls = 0, g_statsLastFenceNs = 0;
 
     void DetachThread(void*)
     {
@@ -658,6 +663,33 @@ PES17_NATIVE(void, nativeStats)(JNIEnv* env, jobject, jfloatArray out)
         }
     }
 
+    // Process CPU time divided by output frames in the same sampling interval.
+    rusage usage{};
+    getrusage(RUSAGE_SELF, &usage);
+    const double cpu = double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) +
+                       double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6;
+    const uint64_t cpuFrames = presented - g_statsLastCpuPresented;
+    float cpuMsPerFrame = cpuFrames ? float((cpu - g_statsLastCpuSeconds) * 1000.0 / cpuFrames) : 0.0f;
+    g_statsLastCpuPresented = presented;
+    g_statsLastCpuSeconds = cpu;
+
+    // Fence wait time accumulated since the previous renderer report; counters reset
+    // periodically, so a lower value means the counter wrapped through that reset.
+    float gpuWaitMsPerFrame = 0.0f;
+    {
+        FenceWaits& waits = gpu::detail::g_fenceWaits;
+        const uint64_t calls = waits.calls.load();
+        const uint64_t ns = waits.nanoseconds.load();
+        const uint64_t deltaCalls = calls >= g_statsLastFenceCalls ? calls - g_statsLastFenceCalls : calls;
+        const uint64_t deltaNs = ns >= g_statsLastFenceNs ? ns - g_statsLastFenceNs : ns;
+        const uint64_t fenceFrames = presented - g_statsLastFencePresented;
+        if (fenceFrames) gpuWaitMsPerFrame = float(double(deltaNs) / fenceFrames / 1e6);
+        g_statsLastFenceCalls = calls;
+        g_statsLastFenceNs = ns;
+        g_statsLastFencePresented = presented;
+        (void)deltaCalls;
+    }
+
     uint32_t width = 0, height = 0;
     android::WindowSize(width, height);
     std::vector<jfloat> values(len, 0.0f);
@@ -680,6 +712,8 @@ PES17_NATIVE(void, nativeStats)(JNIEnv* env, jobject, jfloatArray out)
         if (len >= 8) values[7] = jfloat(ws.completed);
         if (len >= 9) values[8] = jfloat(ws.lastCompileMs);
     }
+    if (len >= 10) values[9] = cpuMsPerFrame;
+    if (len >= 11) values[10] = gpuWaitMsPerFrame;
     env->SetFloatArrayRegion(out, 0, len, values.data());
 }
 

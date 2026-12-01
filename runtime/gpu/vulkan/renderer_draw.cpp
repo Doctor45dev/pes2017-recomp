@@ -949,6 +949,18 @@ void vk::renderer::Draw(const gpu::RegisterFile& r, const DrawCall& call)
             ClearAliasedStencil(*depthTarget, depthInfo.BaseTile(), clearRef.Reference());
     }
 
+    // PES17_RENDER_SKIP: this frame is one the skip repeats. Colour and depth
+    // writes are dropped here -- after the clears and after any vertex shader
+    // that writes guest memory ran above, so state the title reads back stays
+    // right -- and renderer_frame.cpp shows the previous finished image instead.
+    // Draws with no colour or depth write (the memory-only steps) still run.
+    if (!g.recording && !BeginFrame()) { Skip("no command buffer"); return; }
+    if (g.skipFrame && ((r[gpu::RB_COLOR_MASK] & 0xFFFF) || depthState.ZWrite()))
+    {
+        g.skippedDraws++;
+        return;
+    }
+
     // Both keys carry the surface's sample count, so the two agree unless a
     // depth image made under another count is reused; a framebuffer cannot mix
     // them.

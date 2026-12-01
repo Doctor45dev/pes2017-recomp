@@ -18,6 +18,9 @@ enum class ControlKind {
     /** The left stick: a base with a knob that follows the finger. */
     STICK,
 
+    /** Four-way movement pad with diagonal input. */
+    DPAD,
+
     /** The look area: a region where dragging turns the view. */
     LOOK,
 }
@@ -144,12 +147,14 @@ class ControlLayout private constructor(
                     return layout
                 }
                 val array = root.optJSONArray("elements") ?: return layout
+                var hasSavedDpad = false
                 for (i in 0 until array.length()) {
                     val item = array.optJSONObject(i) ?: continue
                     // Only what the app still knows about: an element dropped
                     // in a later version is ignored rather than resurrected,
                     // and a new one keeps its default.
                     val element = layout.find(item.optString("id")) ?: continue
+                    if (element.id == "dpad") hasSavedDpad = true
                     element.xFrac = item.optDouble("x", element.xFrac.toDouble())
                         .toFloat().coerceIn(0.02f, 0.98f)
                     element.yFrac = item.optDouble("y", element.yFrac.toDouble())
@@ -161,6 +166,8 @@ class ControlLayout private constructor(
                     element.visible = item.optBoolean("visible", element.visible)
                     element.toggle = item.optBoolean("toggle", element.toggle)
                 }
+                // Existing layouts keep their analog stick until the player chooses the D-pad.
+                if (!hasSavedDpad) layout.find("dpad")?.visible = false
             } catch (_: Throwable) {
                 return defaults(widthDp, heightDp)
             }
@@ -207,7 +214,8 @@ class ControlLayout private constructor(
             return ControlLayout(
                 mutableListOf(
                     // Left thumb: movement.
-                    place("stick", ControlKind.STICK, 0, "LS", 95f, -95f, 150f, 0.40f),
+                    place("stick", ControlKind.STICK, 0, "LS", 95f, -95f, 150f, 0.40f, visible = false),
+                    place("dpad", ControlKind.DPAD, 0, "D-PAD", 95f, -95f, 150f, 0.45f),
 
                     // Right thumb: the four actions as the pad's diamond.
                     place("a", ControlKind.BUTTON, NativeBridge.A, "A", -110f, -52f, 68f),

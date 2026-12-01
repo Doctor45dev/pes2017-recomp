@@ -81,7 +81,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
     private var vibrator: Vibrator? = null
     private var lastRumble = 0
 
-    private val statsValues = FloatArray(9)
+    private val statsValues = FloatArray(11)
     private var started = false
     private var cachedRendererInfo = ""
 
@@ -253,17 +253,26 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 val temp = getDeviceTemp()
                 val (appMb, totalMb) = getMemoryStats()
                 val (battTemp, isCharging, battPct) = getBatteryStats()
-                val cpuStr = if (cpuUsagePercent >= 0f) String.format(Locale.US, "%.0f%%", cpuUsagePercent) else "N/A"
+
+                // CPU% from native (percentage of ALL cores). Convert to "X% (Y cores)".
+                val cpuPctAll = if (cpuUsagePercent >= 0f) cpuUsagePercent else 0f
+                val cores = Runtime.getRuntime().availableProcessors().toFloat()
+                val cpuCores = if (cpuPctAll > 0f) cpuPctAll / 100f * cores else 0f
+                val cpuStr = if (cpuUsagePercent >= 0f) String.format(Locale.US, "%.0f%% (%.1f cores)", cpuPctAll, cpuCores) else "N/A"
 
                 val warmupQueued = if (statsValues.size >= 7) statsValues[6].toInt() else 0
                 val warmupCompleted = if (statsValues.size >= 8) statsValues[7].toInt() else 0
                 val warmupLastMs = if (statsValues.size >= 9) statsValues[8].toInt() else 0
 
+                // New stats: CPU ms/frame and GPU wait ms/frame
+                val cpuMsPerFrame = if (statsValues.size >= 10) statsValues[9] else 0f
+                val gpuWaitMsPerFrame = if (statsValues.size >= 11) statsValues[10] else 0f
+
                 val tempPart = if (temp > 0f) String.format(Locale.US, " · %.0f°C", temp) else ""
                 val ramPart = if (appMb > 0) String.format(Locale.US, " · RAM %dM", appMb) else ""
                 val ftPart = if (frameTimeMs > 0f) String.format(Locale.US, " · %.1fms", frameTimeMs) else ""
                 val warmupPart = if (warmupQueued > 0 && warmupCompleted < warmupQueued) {
-                    val pct = (warmupCompleted * 100) / warmupQueued
+                    val pct = if (warmupQueued > 0) (warmupCompleted * 100) / warmupQueued else 0
                     String.format(Locale.US, "  •  ⚡ Shaders %d%% (%d/%d)", pct, warmupCompleted, warmupQueued)
                 } else ""
 
@@ -282,9 +291,9 @@ class GameActivity : AppCompatActivity(), NativeListener {
 
                 if (hudIsExpanded) {
                     val parts = cachedRendererInfo.split("|")
-                    val devName = if (parts.isNotEmpty() && parts[0].isNotEmpty()) parts[0] else "Vulkan Device"
-                    val renderMode = if (parts.size > 1) parts[1] else "Vulkan 1.1 Legacy RenderPass"
-                    val tcMode = if (parts.size > 2) parts[2] else "CPU Decompress Fallback"
+                    val devName = if (parts.isNotEmpty() && parts[0].isNotEmpty()) parts[0].trim() else "Vulkan Device"
+                    val renderMode = if (parts.size > 1) parts[1].trim() else "Vulkan 1.1 Legacy RenderPass"
+                    val tcMode = if (parts.size > 2) parts[2].trim() else "CPU Decompress Fallback"
 
                     val battStr = if (battTemp > 0f) {
                         val chg = if (isCharging) " (Chg $battPct%)" else if (battPct >= 0) " ($battPct%)" else ""
@@ -301,7 +310,8 @@ class GameActivity : AppCompatActivity(), NativeListener {
                         append(String.format(Locale.US, "  Presented: %,d frames\n\n", framesPresented))
 
                         append("CPU & SYSTEM\n")
-                        append("  Utilization: $cpuStr (${Runtime.getRuntime().availableProcessors()} Cores)\n")
+                        append("  Utilization: $cpuStr\n")
+                        append(String.format(Locale.US, "  CPU/frame: %.1f ms  ·  GPU wait: %.1f ms\n", cpuMsPerFrame, gpuWaitMsPerFrame))
                         append("  SoC/Thermal: $cpuTempStr  ·  Battery: $battStr\n\n")
 
                         append("GPU & VULKAN\n")
@@ -309,7 +319,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                         append("  Backend: $renderMode\n")
                         append("  Textures: $texMb MB  ·  $tcMode\n")
                         if (warmupQueued > 0) {
-                            val pct = (warmupCompleted * 100) / warmupQueued
+                            val pct = if (warmupQueued > 0) (warmupCompleted * 100) / warmupQueued else 0
                             append("  Prewarm: $warmupCompleted / $warmupQueued ($pct%)  ·  Last: ${warmupLastMs}ms\n\n")
                         } else {
                             append("\n")
@@ -339,12 +349,12 @@ class GameActivity : AppCompatActivity(), NativeListener {
         buildUi()
         goFullscreen()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        // Sustained performance mode locks CPU/GPU governors to steady frequencies
-        // to prevent erratic thermal throttling mid-gameplay. On some phones that
-        // steady level is a low ceiling, so files/no_sustained turns it off for A/B runs.
-        val noSustained = getExternalFilesDir(null)?.let { File(it, "no_sustained") }?.isFile == true
-        window.setSustainedPerformanceMode(!noSustained)
-        Trail.note(this, "game: sustained performance mode ${if (noSustained) "off" else "on"}")
+        // Sustained performance mode locks CPU/GPU governors to steady frequencies.
+        // On many phones (including Helio G85/G88) the "steady" ceiling is a low one,
+        // so we default OFF and let the user enable it in Settings.
+        val sustained = prefs.sustainedPerformance
+        window.setSustainedPerformanceMode(sustained)
+        Trail.note(this, "game: sustained performance mode ${if (sustained) "on" else "off"}")
         watchThermalStatus()
         // Frame generation pairs a 30 fps game with a 60 Hz screen (PES17_FRAMEGEN).
         if (prefs.prefer60Hz || prefs.frameGeneration) {
@@ -761,6 +771,8 @@ class GameActivity : AppCompatActivity(), NativeListener {
         NativeBridge.nativeSetOption("PES17_LOAD_SCALE", if (prefs.loadScale) "1" else "")
         NativeBridge.nativeSetOption("PES17_HINT", if (prefs.perfHint) "" else "0")
         NativeBridge.nativeSetOption("PES17_NO_CROWD", if (prefs.crowd) "" else "1")
+        NativeBridge.nativeSetOption("PES17_PINNING", prefs.pinningMode)
+        NativeBridge.nativeSetOption("PES17_RENDER_SKIP", if (prefs.renderSkip) "2" else "")
         NativeBridge.nativeSetOption("PES17_UPSCALER", if (prefs.fsr) "fsr" else "")
         NativeBridge.nativeSetOption("PES17_FSR_SHARPNESS", String.format(Locale.US, "%.1f", prefs.fsrSharpness))
         // For trying other caps without a rebuild: a number in files/fps_limit
@@ -1043,6 +1055,27 @@ class GameActivity : AppCompatActivity(), NativeListener {
         super.onResume()
         goFullscreen()
         warnIfPowerSaving()
+        // Re-apply sustained performance mode and 60Hz hints on every resume.
+        // Android drops them when the app backgrounds, causing CPU to jump on return.
+        window.setSustainedPerformanceMode(prefs.sustainedPerformance)
+        if (prefs.prefer60Hz || prefs.frameGeneration) {
+            val attributes = window.attributes
+            attributes.preferredRefreshRate = 60f
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val displayObj = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
+                else {
+                    @Suppress("DEPRECATION")
+                    windowManager.defaultDisplay
+                }
+                if (displayObj != null) {
+                    val mode60 = displayObj.supportedModes.firstOrNull { kotlin.math.abs(it.refreshRate - 60f) < 1f }
+                    if (mode60 != null) {
+                        attributes.preferredDisplayModeId = mode60.modeId
+                    }
+                }
+            }
+            window.attributes = attributes
+        }
         if (!started) return
         NativeBridge.nativeSetPaused(false)
         setGameState(playing = true)

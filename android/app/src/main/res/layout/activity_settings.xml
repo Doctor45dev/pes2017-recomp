@@ -404,6 +404,81 @@
                         android:layout_height="wrap_content"
                         android:text="@string/prefer_60_hint" />
 
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/sustained_perf"
+                        style="@style/SettingSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sustained_perf" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sustained_perf_hint" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/render_skip"
+                        style="@style/SettingSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/render_skip" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/render_skip_hint" />
+
+                    <TextView
+                        style="@style/SettingLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/pinning_mode" />
+
+                    <RadioGroup
+                        android:id="@+id/pinning_mode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="6dp">
+
+                        <RadioButton
+                            android:id="@+id/pinning_wide"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/pinning_wide"
+                            android:textColor="@color/pes_text" />
+
+                        <RadioButton
+                            android:id="@+id/pinning_big"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/pinning_big"
+                            android:textColor="@color/pes_text" />
+
+                        <RadioButton
+                            android:id="@+id/pinning_shared"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/pinning_shared"
+                            android:textColor="@color/pes_text" />
+
+                        <RadioButton
+                            android:id="@+id/pinning_off"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/pinning_off"
+                            android:textColor="@color/pes_text" />
+
+                    </RadioGroup>
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/pinning_mode_hint" />
+
 
                 </LinearLayout>
 

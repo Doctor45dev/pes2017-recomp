@@ -35,6 +35,7 @@ class ControlEditPanel(
     private val visible: SwitchCompat = view.findViewById(R.id.edit_visible)
     private val toggle: SwitchCompat = view.findViewById(R.id.edit_toggle)
     private val snap: SwitchCompat = view.findViewById(R.id.edit_snap)
+    private val movementMode: Button = view.findViewById(R.id.edit_movement_mode)
     /** What is left of the editor while nothing is selected: a hint and the way out. */
     private val idle: View = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -105,6 +106,8 @@ class ControlEditPanel(
             val element = current ?: return@setOnCheckedChangeListener
             if (element.visible == checked) return@setOnCheckedChangeListener
             element.visible = checked
+            if (checked && element.id == "dpad") overlay.layout.find("stick")?.visible = false
+            if (checked && element.id == "stick") overlay.layout.find("dpad")?.visible = false
             if (checked) overlay.keepApart(element)
             overlay.refresh()
             save()
@@ -115,11 +118,32 @@ class ControlEditPanel(
             save()
         }
         snap.setOnCheckedChangeListener { _, checked -> overlay.snapToGrid = checked }
+        movementMode.setOnClickListener {
+            val element = current ?: return@setOnClickListener
+            val targetId = if (element.id == "dpad") "stick" else "dpad"
+            val target = overlay.layout.find(targetId) ?: return@setOnClickListener
+            element.visible = false
+            target.visible = true
+            overlay.keepApart(target)
+            overlay.select(target)
+            overlay.refresh()
+            save()
+        }
         actions.findViewById<Button>(R.id.edit_reset_one).setOnClickListener {
             val element = current ?: return@setOnClickListener
+            // Reset puts the geometry back, but must not change which movement
+            // control is in use: resetting a hidden stick would otherwise leave
+            // both stick and D-pad hidden (or both visible).
+            val isMovement = element.id == "stick" || element.id == "dpad"
+            val wasVisible = element.visible
             overlay.layout.reset(element.id)
-            overlay.layout.find(element.id)?.let { overlay.keepApart(it) }
-            overlay.select(overlay.layout.find(element.id))
+            val fresh = overlay.layout.find(element.id) ?: return@setOnClickListener
+            if (isMovement) {
+                fresh.visible = wasVisible
+                overlay.layout.find(if (element.id == "dpad") "stick" else "dpad")?.visible = !wasVisible
+            }
+            overlay.keepApart(fresh)
+            overlay.select(fresh)
             overlay.refresh()
             save()
         }
@@ -200,6 +224,8 @@ class ControlEditPanel(
         opacity.isEnabled = true
         visible.isEnabled = true
         toggle.isEnabled = element.kind == ControlKind.BUTTON || element.kind == ControlKind.TRIGGER
+        movementMode.visibility = if (element.id == "stick" || element.id == "dpad") View.VISIBLE else View.GONE
+        movementMode.setText(if (element.id == "dpad") R.string.use_analog_stick else R.string.use_dpad)
         val smallest = if (element.kind == ControlKind.LOOK) 120f else 36f
         val largest = if (element.kind == ControlKind.LOOK) 900f else 200f
         size.progress = (((element.sizeDp - smallest) / (largest - smallest)) * 100f)

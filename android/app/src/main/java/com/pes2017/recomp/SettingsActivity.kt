@@ -65,8 +65,12 @@ class SettingsActivity : AppCompatActivity() {
         switch(R.id.widescreen, prefs.widescreen) { prefs.widescreen = it }
         bar(R.id.ball_scale, R.id.ball_scale_label, 20, (prefs.ballScalePercent - 100) / 10,
             { getString(R.string.ball_scale, 100 + it * 10) }) { prefs.ballScalePercent = 100 + it * 10 }
-        bar(R.id.scene_scale, R.id.scene_scale_label, 10, (prefs.sceneScalePercent - 50) / 5,
-            { getString(R.string.scene_scale, 50 + it * 5) }) { prefs.sceneScalePercent = 50 + it * 5; presetTouched() }
+        val sceneSteps = intArrayOf(50, 60, 75, 80, 85, 90, 95, 100)
+        bar(R.id.scene_scale, R.id.scene_scale_label, sceneSteps.lastIndex,
+            sceneSteps.indexOf(prefs.sceneScalePercent).takeIf { it >= 0 } ?: 1,
+            { getString(R.string.scene_scale, sceneSteps[it]) }) {
+            prefs.sceneScalePercent = sceneSteps[it]; presetTouched()
+        }
         switch(R.id.msaa, prefs.multisampling) { prefs.multisampling = it; presetTouched() }
         switch(R.id.fsr, prefs.fsr) { prefs.fsr = it; presetTouched() }
         switch(R.id.frame_gen, prefs.frameGeneration) { prefs.frameGeneration = it }
@@ -90,6 +94,8 @@ class SettingsActivity : AppCompatActivity() {
             prefs.fpsLimit = 30 + it * 5; presetTouched()
         }
         switch(R.id.prefer60, prefs.prefer60Hz) { prefs.prefer60Hz = it }
+        switch(R.id.sustained_perf, prefs.sustainedPerformance) { prefs.sustainedPerformance = it }
+        switch(R.id.render_skip, prefs.renderSkip) { prefs.renderSkip = it }
         // Off / Minimal / Normal / Complete, in Prefs.HUD_* order.
         val hudChoices = intArrayOf(R.id.hud_off, R.id.hud_minimal, R.id.hud_normal, R.id.hud_complete)
         val hudLevel: android.widget.RadioGroup = findViewById(R.id.hud_level)
@@ -98,6 +104,26 @@ class SettingsActivity : AppCompatActivity() {
         switch(R.id.heat_scale, prefs.heatScale) { prefs.heatScale = it; presetTouched() }
         switch(R.id.perf_hint, prefs.perfHint) { prefs.perfHint = it }
         switch(R.id.crowd, prefs.crowd) { prefs.crowd = it }
+
+        // CPU thread pinning mode
+        val pinningMode: android.widget.RadioGroup = findViewById(R.id.pinning_mode)
+        val pinningMap = mapOf(
+            "wide" to R.id.pinning_wide,
+            "big" to R.id.pinning_big,
+            "shared" to R.id.pinning_shared,
+            "off" to R.id.pinning_off
+        )
+        pinningMode.check(pinningMap[prefs.pinningMode] ?: R.id.pinning_wide)
+        pinningMode.setOnCheckedChangeListener { _, id ->
+            val mode = when (id) {
+                R.id.pinning_wide -> "wide"
+                R.id.pinning_big -> "big"
+                R.id.pinning_shared -> "shared"
+                R.id.pinning_off -> "off"
+                else -> "wide"
+            }
+            prefs.pinningMode = mode
+        }
 
         // ---- controls and sound ----
         switch(R.id.touch, prefs.touchControls) { prefs.touchControls = it }

@@ -64,6 +64,10 @@ spots they left and reached taken from one frame (it found the synthetic ball in
 three of five cases, and took grass texture and parts of players for objects). Not done: scene cuts (a cut gives one blended frame),
 a separate interface layer.
 
+## Difference from frame skipping
+
+Frame generation creates estimated images between rendered frames; frame skipping omits some rendering work and repeats the previous image. Neither is the same as `PES17_FPS_LIMIT`, which paces the title's produced frames. A PPSSPP-style render-skip option exists behind `PES17_RENDER_SKIP` (Settings: "Skip frames to lighten the GPU"), experimental and off by default; see [performance.md](performance.md#pulo-de-quadros-frameskip-no-recomp). The title's swap/vblank path also carries timing and synchronization, so the skip drops draws only, never game updates, vblank or the swap pace.
+
 ## What our renderer can feed a generator
 
 - **Colour without the interface.** The title resolves the screen into a 1280x720

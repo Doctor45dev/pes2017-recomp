@@ -19,6 +19,43 @@
 
 namespace vk::renderer::detail
 {
+    namespace
+    {
+        // PES17_RENDER_SKIP: one frame in N is drawn and the others repeat the
+        // last finished image. 0 or 1 is off. It is not frame generation:
+        // nothing is invented, and the simulation, the swap path and vblank are
+        // not touched. The drawing of a skipped frame is dropped in
+        // renderer_draw.cpp; the frame is still submitted, so the title's
+        // fences, queries and memory writes are unaffected.
+        struct RenderSkip
+        {
+            bool read = false;        // whether PES17_RENDER_SKIP was looked at
+            uint32_t every = 0;       // 0 or 1 is off
+            uint64_t counter = 0;     // match frames seen, for the pattern
+            bool next = false;        // what the frame about to begin does
+            bool open = false;        // a frame is recording (BeginFrame can run again mid-frame)
+            bool haveLast = false;
+            VkImage last = VK_NULL_HANDLE;
+            uint32_t lastIndex = 0;
+            uint64_t repeated = 0;
+        } g_renderSkip;
+
+        uint32_t SkipRatio()
+        {
+            if (!g_renderSkip.read)
+            {
+                g_renderSkip.read = true;
+                g_renderSkip.every = uint32_t(std::min<uint64_t>(env::Number("PES17_RENDER_SKIP"), 30));
+                if (g_renderSkip.every > 1)
+                    LOGI("renderer: PES17_RENDER_SKIP=%u: one frame in %u is drawn, the rest repeated",
+                         g_renderSkip.every, g_renderSkip.every);
+            }
+            // Frame generation builds an image between two real ones; a repeated
+            // frame would leave it nothing to pair with.
+            return env::Flag("PES17_FRAMEGEN") ? 0 : g_renderSkip.every;
+        }
+    }
+
     // Destroying an image the GPU may still use. Waiting for the device is not
     // enough on its own: it covers work already submitted, and the command buffer
     // being recorded -- a render pass open on the very view about to go, or a
@@ -74,6 +111,17 @@ namespace vk::renderer::detail
         g.vertexCopies.clear();
         g.constantWindows[0].valid = g.constantWindows[1].valid = false;
         g.fetchBlock.valid = g.booleans.valid = g.loops.valid = false;
+        // PES17_RENDER_SKIP: decided when the frame before this one finished, so
+        // the draws of this frame know before they record anything. BeginFrame
+        // also runs again mid-frame (a segment close, a target rebuilt), which
+        // must not reset the decision.
+        if (!g_renderSkip.open)
+        {
+            g.skipFrame = g_renderSkip.next;
+            g_renderSkip.next = false;
+            g.skippedDraws = 0;
+            g_renderSkip.open = true;
+        }
         g.recording = true;
         return true;
     }
@@ -365,7 +413,11 @@ namespace vk::renderer::detail
         // finished first.
         const FrameReadBacks plan = PlanReadBacks();
         if (plan.Any()) RecordReadBack(present);
-        if (!Submit(plan.Any())) { Skip("frame submission failed"); return; }
+        if (!Submit(plan.Any())) { g_renderSkip.open = false; Skip("frame submission failed"); return; }
+        // The title frame is over once its command buffers are out. A BeginFrame
+        // during the read-backs above still belonged to it, so the flag clears
+        // only now, and the next BeginFrame takes the skip decision.
+        g_renderSkip.open = false;
         g.frames++;
         FlipCrowdEvery();
         vk::textures::NewFrame();
@@ -397,6 +449,20 @@ namespace vk::renderer::detail
                 worldDrawn = true;
             target.colourDrawsThisFrame = 0;
         }
+        // PES17_RENDER_SKIP: a frame counts as a match frame when it drew the
+        // world or when it is one whose draws were dropped in its place. The
+        // frame after this one is chosen here, before its draws record.
+        const bool didSkip = g.skipFrame && g.skippedDraws > 0;
+        {
+            const uint32_t every = SkipRatio();
+            const bool matchFrame = worldDrawn || didSkip;
+            if (every > 1) g_renderSkip.next = matchFrame && (g_renderSkip.counter++ % every) != 0;
+            else g_renderSkip.next = false;
+        }
+        // A repeated frame is still a presented world frame to everything below:
+        // the cutscene state, the dynamic scale, the stutter counters and the
+        // capture must not see every other frame as a menu or an idle one.
+        worldDrawn = worldDrawn || didSkip;
         // The scale moves after a frame that drew the world, so the next one draws it again into
         // the surfaces made at the new size rather than showing them empty.
         if (g.heatScale)
@@ -433,7 +499,8 @@ namespace vk::renderer::detail
         // both come after the submission, on the recorder thread.
         const uint64_t frame = g.frames;
         vk::record::Host([=] { vk::capture::FrameBoundary(worldDrawn, frame); });
-        g.presentSerial[g.presentIndex] = frame;
+        const uint32_t presentSlot = g.presentIndex;
+        g.presentSerial[presentSlot] = frame;
         g.presentIndex = (g.presentIndex + 1) % kPresentImages;
         ExamineFrame(worldDrawn, plan);
         const uint32_t width = g.presentWidth, height = g.presentHeight;
@@ -444,7 +511,26 @@ namespace vk::renderer::detail
         // The black-frame guard may have the frame before this one shown in its place; that image is
         // then not free for the renderer to draw over until this serial has been taken.
         VkImage shown = present;
-        uint32_t shownIndex = 0;
+        uint32_t shownIndex = presentSlot;
+        if (didSkip && g_renderSkip.haveLast)
+        {
+            // PES17_RENDER_SKIP: the frame just recorded has no world in it; the
+            // last finished image is shown again. Its serial moves to this frame,
+            // so it is not drawn over until the window has taken it.
+            shown = g_renderSkip.last;
+            shownIndex = g_renderSkip.lastIndex;
+            g.presentSerial[shownIndex] = frame;
+            g_renderSkip.repeated++;
+            if (g_renderSkip.repeated <= 5 || g_renderSkip.repeated % 300 == 0)
+                LOGI("renderer: render skip %llu: showing the frame before (%llu draws dropped)",
+                     (unsigned long long)g_renderSkip.repeated, (unsigned long long)g.skippedDraws);
+        }
+        else if (!didSkip)
+        {
+            g_renderSkip.last = present;
+            g_renderSkip.lastIndex = presentSlot;
+            g_renderSkip.haveLast = true;
+        }
         if (BlackGuardOn() && GuardReplacement(shown, shownIndex)) g.presentSerial[shownIndex] = frame;
         vk::record::Host([=] { vk::ShowImage(shown, width, height, frame); });
     }

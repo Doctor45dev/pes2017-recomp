@@ -134,11 +134,16 @@ namespace
     }
 
     // BC1, BC2 and BC3 sent to a GPU that samples ASTC but not BC as ASTC 4x4 rather than
-    // RGBA8: a quarter of the memory and of the bytes the staging copies. Off unless
-    // PES17_BC_ASTC (or the older PES17_BC1_ASTC) is set; a prototype.
+    // RGBA8: a quarter of the memory and of the bytes the staging copies. On Mali (no HW BC)
+    // it defaults ON; elsewhere it's opt-in via PES17_BC_ASTC (or the older PES17_BC1_ASTC).
     bool AstcWanted()
     {
-        static const bool wanted = env::Flag("PES17_BC_ASTC") || env::Flag("PES17_BC1_ASTC");
+        static const bool wanted = [] {
+            if (const char* v = env::Text("PES17_BC_ASTC")) return v[0] != '0';
+            if (const char* v = env::Text("PES17_BC1_ASTC")) return v[0] != '0';
+            // Default ON for Mali (vendor 0x13B5) which lacks hardware BC decompression
+            return vk::pipeline::IsMali();
+        }();
         return wanted && vk::pipeline::AstcSampled();
     }
 

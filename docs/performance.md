@@ -86,3 +86,35 @@ when hot and under `adb shell screenrecord`; record with the phone's own recorde
 - **The ball's shadow under frame generation:** it is held at 30 while the ball moves at 60. The
   renderer could find the shadow's draw the way it finds the ball's and place it the same way.
 
+
+## Pulo de quadros (frameskip) no recomp
+
+O usuário do fork pediu uma opção parecida com o frameskip do PPSSPP, que pode deixar a imagem mais responsiva quando a GPU não consegue desenhar todos os quadros. Isso não deve ser confundido com as opções já existentes:
+
+- `PES17_FPS_LIMIT` limita a frequência dos frames que o jogo produz; não economiza necessariamente renderização mantendo a mesma simulação.
+- `PES17_FRAMEGEN` cria uma imagem intermediária no presenter, usando duas imagens reais. Ela pode suavizar a exibição a 60 Hz quando o jogo roda a 30, mas acrescenta custo de GPU e latência.
+- **Frameskip de renderização** (`PES17_RENDER_SKIP=N`, opção "Skip frames to lighten the GPU" nas Configurações): desenha um quadro em cada N e repete a imagem anterior nos outros. A simulação, o áudio, o `VdSwap` e o vblank continuam rodando; só os draws de cor/profundidade dos quadros pulados são descartados. É experimental e vem desligado.
+
+No recomp, a troca de buffers e o ritmo do título participam da sincronização. `frame_rate::PaceSwap()` (`runtime/frame_rate.h`) aguarda dentro do caminho de `VdSwap`; vblank também avança o relógio do jogo (`runtime/gpu/gpu.cpp` e `runtime/d3d9-seam.md`). O renderer fecha/submete cada frame que o título produz em `FinishFrame()` (`runtime/gpu/vulkan/renderer_frame.cpp`), onde também distingue cenas que desenharam mundo (`worldDrawn`). O presenter pode descartar imagens antigas quando fora da cadência de blank, mas isso só descarta trabalho já feito.
+
+Pular chamadas de render aleatoriamente no meio da sequência D3D é arriscado: resolves, efeitos de tela, queries de oclusão, estados e imagens que o jogo lê depois precisam permanecer coerentes. Pular a execução do jogo ou alterar vblank pode afetar gameplay, temporizadores e áudio. Um relato upstream também aponta lentidão de jogo/áudio mesmo sem queda aparente de FPS (#52).
+
+### Caminho recomendado para investigar
+
+1. Medir primeiro no aparelho: mesma partida/cena, cena em 50%, 75%, 30/45 FPS; coletar CPU ms/frame, GPU pass ms, frames atrasados, estado térmico e ouvir se o áudio perde sincronia. Usar `PES17_GPU_TIMING=1` para o tempo dos passes. Atenção: `PES17_STUTTERS=1` só funciona na cadência de console (60); sob `PES17_FPS_LIMIT` ele avisa e se desliga (`runtime/stutters.cpp`). Nesse caso use o HUD: `CPU/frame` é CPU do processo (todas as threads) por frame apresentado, e `GPU wait` é a espera de fence do título por frame — não é o tempo de passe da GPU.
+2. Só se a GPU for o limitador, testar um protótipo **experimental de render skip**, sem alterar clocks, relógio do jogo ou vblank. Manter todos os submits e sincronizações do título; deixar de executar apenas o trabalho visual pesado dos frames de mundo selecionados e reapresentar a imagem anterior, se a arquitetura permitir sem pular comandos necessários para feedback/estado.
+3. Manter HUD e menus atualizados, separe-os do mundo somente após provar que os alvos e a ordem de composição permitem isso.
+4. Validar estabilidade da imagem, bola/jogadores, replays, transições, consultas, timing dos sons de toque e chute e tempo real de uma partida. Para este usuário, outros sons são baixa prioridade. Medir o ganho real de GPU e CPU; retirar a opção se só trocar carga por travadas mais visíveis.
+
+A decisão de onde pular exige leitura do fluxo de draws/resolves e uma medição real. Não implementar modificando `PaceSwap`, a thread de vblank ou a taxa de simulação como atalho.
+
+### Implementação atual de `PES17_RENDER_SKIP`
+
+O modo existe atrás da opção "Skip frames to lighten the GPU" (`PES17_RENDER_SKIP=2`: um quadro desenhado, o seguinte repetido). O corte é feito no gravador, não no presenter:
+
+1. `FinishFrame()` decide o próximo quadro pelo padrão de quadros de partida (`renderer_frame.cpp`): só pula depois de um quadro que desenhou mundo, e desliga sozinho se `PES17_FRAMEGEN` estiver ligado.
+2. Em `renderer_draw.cpp::Draw`, os draws com escrita de cor ou profundidade são descartados; **resolves, submits, fences e os vertex shaders que escrevem memória do guest continuam rodando**. Os clears feitos por comando (`vkCmdClear*`) também; os clears desenhados como retângulo caem junto com os demais draws, mas o próximo quadro desenhado traz o dele. Os submits e fences mantêm o título sem travar.
+3. No presente, `FinishFrame` mostra a última imagem completa (`g_renderSkip.last`) com o serial do quadro novo, pelo mesmo mecanismo de posse que o black-frame guard usa; a imagem não é desenhada por cima até a janela tomá-la.
+4. Como nada é inventado, não há interpolação: o mundo fica em metade da taxa (15 fps se o jogo está a 30) e a imagem repete. O custo de GPU cai nos quadros pulados; o de CPU cai só no decode/gravação dos draws, não na simulação.
+
+Riscos conhecidos: efeitos que leem o EDRAM entre quadros veem o conteúdo do quadro anterior; um quadro pulado nunca deve cair em transição/replay (por isso o modo só começa depois de um quadro de mundo e fica desligado em menus). Validar no G85: toque/chute no tempo certo, bola e jogadores sem rasgos, menus e replays, e se o ganho de GPU compensa a perda de fluidez.

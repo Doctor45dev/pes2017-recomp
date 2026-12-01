@@ -21,6 +21,7 @@
     <string name="qg_msaa">Anti-aliasing (MSAA)</string>
     <string name="qg_fsr">FSR upscaler</string>
     <string name="qg_heat">Lower the picture as the phone heats</string>
+    <string name="qg_load">Lower the picture when rendering falls behind</string>
     <string name="qg_crowd">Crowd</string>
     <string name="qg_lowmem">Low memory mode (no shadow buffer)</string>
     <string name="qg_apply">Apply &amp; restart</string>
@@ -132,6 +133,8 @@
     <string name="paused">Paused</string>
     <string name="resume">Carry on</string>
     <string name="edit_controls">Edit controls</string>
+    <string name="use_dpad">Use D-pad</string>
+    <string name="use_analog_stick">Use analog stick</string>
     <string name="edit_controls_short">Edit</string>
     <string name="hide_touch_controls">Hide the on-screen controls</string>
     <string name="show_touch_controls">Show the on-screen controls</string>
@@ -270,10 +273,20 @@
     <string name="msaa_hint">Keeps thin pitch lines from breaking into dashes. Cheap on most phones; turn it off if the match stutters.</string>
     <string name="prefer_60">Lock display to 60 Hz</string>
     <string name="prefer_60_hint">The console\u2019s frame is a 60 Hz frame. Locking avoids uneven pacing and saves battery on 90/120 Hz screens.</string>
+    <string name="sustained_perf">Sustained performance mode</string>
+    <string name="sustained_perf_hint">Asks Android to lock CPU/GPU clocks to a steady level. On many phones (including Helio G85/G88) that level is a low ceiling, so this is OFF by default. Turn on only if you see erratic throttling.</string>
+    <string name="render_skip">Skip frames to lighten the GPU</string>
+    <string name="render_skip_hint">Draws one frame in two and repeats the previous image for the other (PES17_RENDER_SKIP=2). The match logic, audio and timing keep running; only the picture of the skipped frames is reused. It saves the heavy world pass on half the frames, at the cost of a less smooth picture. Off by default; try 50% scene quality first. Takes effect after a restart.</string>
+    <string name="pinning_mode">CPU thread pinning</string>
+    <string name="pinning_mode_hint">Where game threads run. Wide (default on 2-big-core SoCs like Helio G85): all cores except the prime. Big: only big cores. Shared: share big cores with render. Off: let the scheduler decide.</string>
+    <string name="pinning_wide">Wide (all except prime)</string>
+    <string name="pinning_big">Big cores only</string>
+    <string name="pinning_shared">Shared (big + render)</string>
+    <string name="pinning_off">Off (scheduler)</string>
     <string name="scene_scale">Match render quality: %1$d%%</string>
     <string name="ball_scale">Ball size: %1$d%%</string>
     <string name="ball_scale_hint">Draws the match ball this much larger so it is easier to follow on a small screen (PES17_BALL_SCALE). 100% is the original size.</string>
-    <string name="scene_scale_hint">How large the 3D scene is drawn before it is stretched to the frame (PES17_SCENE_SCALE). 75% is the default: about 44% fewer pixels for a picture most players cannot tell apart. Go to 100% on a strong phone.</string>
+    <string name="scene_scale_hint">How large the 3D scene is drawn before it is stretched to the frame (PES17_SCENE_SCALE). 50%, 60% and 75% are available for slower phones; 75% draws about 44% fewer pixels than full size.</string>
     <string name="heat_scale">Lower quality when hot</string>
     <string name="heat_scale_hint">Match render quality above becomes the most the picture is drawn at. As Android reports the phone heating up (moderate, severe, critical) the picture is lowered, down to 50%, before the GPU is throttled, and raised again as it cools (PES17_HEAT_SCALE). Steps are held a few seconds; one shows as the scene being redrawn for a moment.</string>
     <string name="load_scale">Lower quality when the GPU falls behind</string>
