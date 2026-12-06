@@ -233,6 +233,23 @@
                         android:layout_height="wrap_content"
                         android:text="@string/scene_scale_hint" />
 
+                    <TextView
+                        android:id="@+id/aniso_label"
+                        style="@style/SettingLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <SeekBar
+                        android:id="@+id/aniso"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/aniso_hint" />
+
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/msaa"
                         style="@style/SettingSwitch"
@@ -296,6 +313,19 @@
                         android:id="@+id/fsr_sharp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/small_passes"
+                        style="@style/SettingSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/small_passes" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/small_passes_hint" />
 
                 </LinearLayout>
 
@@ -390,6 +420,23 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/fps_limit_hint" />
+
+                    <TextView
+                        android:id="@+id/display_fps_label"
+                        style="@style/SettingLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <SeekBar
+                        android:id="@+id/display_fps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/display_fps_hint" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/prefer60"
@@ -636,6 +683,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/audio_on" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/audio_hint" />
 
                 </LinearLayout>
 

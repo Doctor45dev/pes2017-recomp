@@ -84,6 +84,17 @@
     <string name="fps_limit">Limite de quadros: %1$d FPS</string>
     <string name="fps_limit_off">Limite de quadros: desligado (60 FPS)</string>
     <string name="fps_limit_hint">Tira a partida do ritmo de 60 Hz e a limita a essa quantidade de quadros por segundo (PES17_FPS_LIMIT). Mais baixo esquenta menos e dura mais. Numa tela de 60 Hz, 30 dá o movimento mais uniforme; de 35 a 55 pode tremer.</string>
+
+    <string name="display_fps_off">FPS na tela: desligado (todo quadro)</string>
+    <string name="display_fps">FPS na tela: %1$d FPS</string>
+    <string name="display_fps_hint">Mostra essa quantidade de quadros por segundo enquanto a partida mantém o ritmo acima (PES17_DISPLAY_FPS): a GPU só desenha e entrega os quadros que a tela recebe, e a partida não fica mais lenta. 24 com a partida a 30 é o modo \u201cum quadro a menos em cada cinco\u201d. A geração de quadros substitui isto quando está ligada. Vale a partir da próxima inicialização.</string>
+
+    <string name="aniso_auto">Filtro anisotrópico: automático (4\u00d7)</string>
+    <string name="aniso_value">Filtro anisotrópico: %1$d\u00d7</string>
+    <string name="aniso_hint">Limita a nitidez do gramado à distância (PES17_MAX_ANISO). Automático é 4\u00d7 no Android; 1\u20132\u00d7 é mais rápido numa GPU fraca, 8\u201316\u00d7 é mais nítido. Vale a partir da próxima inicialização.</string>
+
+    <string name="small_passes">Passes de render menores</string>
+    <string name="small_passes_hint">Abre cada passe de render só na área que os desenhos tocam (PES17_SMALL_PASSES). No teste do autor economizou cerca de 20% do tempo de GPU dos passes, mas recortava os passes de dados da torcida; use com a torcida desligada. Vale a partir da próxima inicialização.</string>
     <string name="prefer_60">Travar a tela em 60 Hz</string>
     <string name="prefer_60_hint">O quadro do console é de 60 Hz. Travar evita ritmo irregular e economiza bateria em telas de 90/120 Hz.</string>
     <string name="sustained_perf">Modo de desempenho sustentado</string>
@@ -127,6 +138,7 @@
     <string name="gamepad_hint">Desligue para ignorar controles por completo. Alguns celulares reportam um acessório como gamepad com um analógico fora do centro, o que faz um jogador correr sozinho.</string>
     <string name="vibration">Vibração</string>
     <string name="audio_on">Som</string>
+    <string name="audio_hint">Desligado não abre dispositivo de saída e também para o decodificador XMA (PES17_NO_AUDIO=2): o jogo continua alimentando, mas quadros silenciosos são gerados em vez de decodificados, o que devolve CPU para a partida. Vale a partir da próxima inicialização.</string>
     <string name="edit_controls_where">O pad na tela é editado na partida: pause e escolha \u201cEditar controles\u201d.</string>
 
     <!-- advanced: rendering, memory, testing -->

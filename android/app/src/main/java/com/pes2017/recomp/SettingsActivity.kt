@@ -65,12 +65,19 @@ class SettingsActivity : AppCompatActivity() {
         switch(R.id.widescreen, prefs.widescreen) { prefs.widescreen = it }
         bar(R.id.ball_scale, R.id.ball_scale_label, 20, (prefs.ballScalePercent - 100) / 10,
             { getString(R.string.ball_scale, 100 + it * 10) }) { prefs.ballScalePercent = 100 + it * 10 }
-        val sceneSteps = intArrayOf(50, 60, 75, 80, 85, 90, 95, 100)
+        val sceneSteps = intArrayOf(33, 40, 50, 60, 75, 80, 85, 90, 95, 100)
         bar(R.id.scene_scale, R.id.scene_scale_label, sceneSteps.lastIndex,
-            sceneSteps.indexOf(prefs.sceneScalePercent).takeIf { it >= 0 } ?: 1,
+            sceneSteps.indexOf(prefs.sceneScalePercent).takeIf { it >= 0 } ?: 4,
             { getString(R.string.scene_scale, sceneSteps[it]) }) {
             prefs.sceneScalePercent = sceneSteps[it]; presetTouched()
         }
+        val anisoSteps = intArrayOf(0, 1, 2, 4, 8, 16)
+        bar(R.id.aniso, R.id.aniso_label, anisoSteps.lastIndex,
+            anisoSteps.indexOf(prefs.maxAniso).takeIf { it >= 0 } ?: 0,
+            { if (anisoSteps[it] == 0) getString(R.string.aniso_auto) else getString(R.string.aniso_value, anisoSteps[it]) }) {
+            prefs.maxAniso = anisoSteps[it]
+        }
+        switch(R.id.small_passes, prefs.smallPasses) { prefs.smallPasses = it }
         switch(R.id.msaa, prefs.multisampling) { prefs.multisampling = it; presetTouched() }
         switch(R.id.fsr, prefs.fsr) { prefs.fsr = it; presetTouched() }
         switch(R.id.frame_gen, prefs.frameGeneration) { prefs.frameGeneration = it }
@@ -92,6 +99,13 @@ class SettingsActivity : AppCompatActivity() {
         bar(R.id.fps_limit, R.id.fps_limit_label, 6, (prefs.fpsLimit - 30) / 5,
             { if (it == 6) getString(R.string.fps_limit_off) else getString(R.string.fps_limit, 30 + it * 5) }) {
             prefs.fpsLimit = 30 + it * 5; presetTouched()
+        }
+        // 0 is off; the rest are screen rates under the title's own rate.
+        val displaySteps = intArrayOf(0, 20, 24, 30, 40, 50, 60)
+        bar(R.id.display_fps, R.id.display_fps_label, displaySteps.lastIndex,
+            displaySteps.indexOf(prefs.displayFps).takeIf { it >= 0 } ?: 0,
+            { if (displaySteps[it] == 0) getString(R.string.display_fps_off) else getString(R.string.display_fps, displaySteps[it]) }) {
+            prefs.displayFps = displaySteps[it]
         }
         switch(R.id.prefer60, prefs.prefer60Hz) { prefs.prefer60Hz = it }
         switch(R.id.sustained_perf, prefs.sustainedPerformance) { prefs.sustainedPerformance = it }

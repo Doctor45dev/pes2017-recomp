@@ -190,6 +190,9 @@ namespace
         uint32_t primeMask = 0;
         uint32_t perfMask = 0;
         uint32_t workerMask = 0;
+        // 0 means "inherit perfMask", which is what the render thread did before
+        // the render mask was split out of the guest's.
+        uint32_t renderMask = 0;
         bool discovered = false;
     };
 
@@ -241,9 +244,13 @@ namespace
             if (!topo.perfMask) topo.perfMask = topo.primeMask;
             if (!topo.workerMask) topo.workerMask = topo.perfMask;
 
-            // Two-big-core SoC (e.g., Helio G85/G88: 2×A75 + 6×A55): the default
-            // pinning puts ~60 guest threads on ONE perf core. Switch to "wide":
-            // perfMask = all big cores + little cores, primeMask = first big only.
+            // Two-big-core SoC (e.g., Helio G85/G88: 2×A75 + 6×A55). The guest
+            // keeps every core (perfMask = big | worker): its ~60 threads on two
+            // A75s alone wait about as long as they run. What changes here is the
+            // render submission: it pinned to perfMask, which after this block was
+            // every core, so "wide" separated nothing and the ring consumer
+            // competed with the guest's threads on the two A75s. It is given the
+            // little cluster instead, which otherwise sits idle during a match.
             if (maxCpus >= 8)
             {
                 uint32_t bigMask = 0;
@@ -251,9 +258,9 @@ namespace
                     if (c.freq >= maxFreq * 91 / 100) bigMask |= (1u << c.id);
                 if (bigMask && __builtin_popcount(bigMask) == 2)
                 {
-                    // Exactly 2 big cores of equal max frequency → wide default.
+                    topo.primeMask = bigMask & (~bigMask + 1u);   // lowest big core
                     topo.perfMask = bigMask | topo.workerMask;
-                    topo.workerMask = topo.perfMask;
+                    topo.renderMask = topo.workerMask;
                 }
             }
         }
@@ -345,7 +352,13 @@ void platform::SetThreadAffinity(ThreadAffinityRole role)
         // they inherit the main thread's mask as before. PES17_PINNING=render forces it.
         if (shared) return;
         if (std::strcmp(s_pinning, "render") != 0 && !big && !IsMaliDevice()) return;
-        targetMask = s_topo.perfMask ? s_topo.perfMask : s_topo.primeMask;
+        // "render" keeps the old choice, the performance cluster. A topology with a
+        // render mask of its own (the little cluster on a two-big-core part) uses it;
+        // otherwise the thread inherits perfMask, as it always did.
+        if (std::strcmp(s_pinning, "render") == 0 || !s_topo.renderMask)
+            targetMask = s_topo.perfMask ? s_topo.perfMask : s_topo.primeMask;
+        else
+            targetMask = s_topo.renderMask;
         if (big) targetMask |= s_topo.primeMask;
         break;
     default:

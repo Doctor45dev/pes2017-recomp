@@ -11,6 +11,7 @@
 #include "../../log.h"
 #include "../../pacing_trace.h"
 #include "../../report.h"
+#include "../../frame_rate.h"
 #ifdef PES17_ANDROID
 #include "../../android/android.h"
 #endif
@@ -39,7 +40,38 @@ namespace vk::renderer::detail
             VkImage last = VK_NULL_HANDLE;
             uint32_t lastIndex = 0;
             uint64_t repeated = 0;
+            uint64_t hidden = 0;      // PES17_DISPLAY_FPS: frames not presented at all
         } g_renderSkip;
+
+        // PES17_DISPLAY_FPS: whether the next match frame is one the screen
+        // gets to see. Kept apart from the skip pattern above, which presents
+        // the previous image every vblank; this one presents nothing on the
+        // frames it drops. A Bresenham accumulator spaces the presented frames
+        // evenly (24 of 30, or 24 of 60), instead of bursting them.
+        struct DisplayRate
+        {
+            bool read = false;
+            uint32_t display = 0;
+            uint32_t accumulator = 0;
+        } g_displayRate;
+
+        bool NextDisplayPresent(uint32_t titleLimit)
+        {
+            if (!g_displayRate.read)
+            {
+                g_displayRate.read = true;
+                g_displayRate.display = frame_rate::Display();
+                if (g_displayRate.display)
+                    LOGI("renderer: PES17_DISPLAY_FPS=%u: the title keeps %u frames a second, the screen shows %u",
+                         g_displayRate.display, titleLimit, g_displayRate.display);
+            }
+            if (!g_displayRate.display || !titleLimit) return true;
+            if (g_displayRate.display >= titleLimit) return true;
+            g_displayRate.accumulator += g_displayRate.display;
+            if (g_displayRate.accumulator < titleLimit) return false;
+            g_displayRate.accumulator -= titleLimit;
+            return true;
+        }
 
         uint32_t SkipRatio()
         {
@@ -56,8 +88,10 @@ namespace vk::renderer::detail
                          g_renderSkip.every, g_renderSkip.every);
             }
             // Frame generation builds an image between two real ones; a repeated
-            // frame would leave it nothing to pair with.
-            return env::Flag("PES17_FRAMEGEN") ? 0 : g_renderSkip.every;
+            // frame would leave it nothing to pair with. A display rate of its
+            // own drops frames on its own schedule (NextDisplayPresent below),
+            // so the fixed 1-in-N pattern steps aside.
+            return (env::Flag("PES17_FRAMEGEN") || frame_rate::DisplayActive()) ? 0 : g_renderSkip.every;
         }
     }
 
@@ -475,8 +509,12 @@ namespace vk::renderer::detail
         {
             const uint32_t every = SkipRatio();
             const bool matchFrame = worldDrawn || didSkip;
-            if (every > 1) g_renderSkip.next = matchFrame && (g_renderSkip.counter++ % every) != 0;
-            else g_renderSkip.next = false;
+            if (every > 1)
+                g_renderSkip.next = matchFrame && (g_renderSkip.counter++ % every) != 0;
+            else if (frame_rate::DisplayActive())
+                g_renderSkip.next = matchFrame && !NextDisplayPresent(frame_rate::Limit());
+            else
+                g_renderSkip.next = false;
         }
         // A repeated frame is still a presented world frame to everything below:
         // the cutscene state, the dynamic scale, the stutter counters and the
@@ -529,9 +567,20 @@ namespace vk::renderer::detail
         g.frameBall = {};
         // The black-frame guard may have the frame before this one shown in its place; that image is
         // then not free for the renderer to draw over until this serial has been taken.
+        // PES17_DISPLAY_FPS: a skipped frame in that mode is not shown at all; the
+        // compositor keeps the last presented image and the title does not wait
+        // on the window (renderer_resolve.cpp), so its own rate is untouched.
+        const bool hideThisFrame = didSkip && frame_rate::DisplayActive();
         VkImage shown = present;
         uint32_t shownIndex = presentSlot;
-        if (didSkip && g_renderSkip.haveLast)
+        if (hideThisFrame)
+        {
+            g_renderSkip.hidden++;
+            if (g_renderSkip.hidden <= 5 || g_renderSkip.hidden % 300 == 0)
+                LOGI("renderer: display rate: frame %llu not presented (%llu draws dropped)",
+                     (unsigned long long)g_renderSkip.hidden, (unsigned long long)g.skippedDraws);
+        }
+        else if (didSkip && g_renderSkip.haveLast)
         {
             // PES17_RENDER_SKIP: the frame just recorded has no world in it; the
             // last finished image is shown again. Its serial moves to this frame,
@@ -550,8 +599,11 @@ namespace vk::renderer::detail
             g_renderSkip.lastIndex = presentSlot;
             g_renderSkip.haveLast = true;
         }
-        if (BlackGuardOn() && GuardReplacement(shown, shownIndex)) g.presentSerial[shownIndex] = frame;
-        vk::record::Host([=] { vk::ShowImage(shown, width, height, frame); });
+        if (!hideThisFrame)
+        {
+            if (BlackGuardOn() && GuardReplacement(shown, shownIndex)) g.presentSerial[shownIndex] = frame;
+            vk::record::Host([=] { vk::ShowImage(shown, width, height, frame); });
+        }
     }
 }
 

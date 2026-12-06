@@ -73,7 +73,7 @@ object QuickGraphics {
         column.addView(presetGroup)
 
         val sceneText = label("")
-        val sceneSteps = intArrayOf(50, 60, 75, 80, 85, 90, 95, 100)
+        val sceneSteps = intArrayOf(33, 40, 50, 60, 75, 80, 85, 90, 95, 100)
         val scene = SeekBar(activity).apply { max = sceneSteps.lastIndex }
         val scaleText = label("")
         val scale = SeekBar(activity).apply { max = 2 }

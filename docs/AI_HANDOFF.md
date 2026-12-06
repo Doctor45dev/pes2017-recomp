@@ -1,6 +1,19 @@
 # Continuidade do fork pes2017-recomp
 
-Atualizado em 2026-11-30. Leia antes de continuar alterações para este usuário.
+Atualizado em 2026-12-06. Leia antes de continuar alterações para este usuário.
+
+## O que mudou em 2026-12-06
+
+- `runtime/platform.cpp`: `primeMask` determinístico (1 núcleo grande); `perfMask` do guest fica com todos os núcleos (não regride os ~60 threads para 2 A75); novo `renderMask` = cluster pequeno em SoC de 2 big cores, usado pelo `RenderCore`. `PES17_PINNING=render` restaura o comportamento antigo (render no `perfMask`).
+- `GameActivity.kt`: `Surface.setFrameRate()` (API 30+) em `surfaceChanged` e `onResume`; era o hint que faltava para o scheduler dar orçamento de 16 ms (hipótese para "minimizar e voltar melhora").
+- **FPS na tela** novo: `PES17_DISPLAY_FPS` (0 = desligado). O swap passa a ser cronometrado por `PES17_FPS_LIMIT` (`frame_rate.h`), o guest não espera a janela (`renderer_resolve.cpp`), e o renderer decide por Bresenham quais quadros apresentar, pulando os draws dos demais (`renderer_frame.cpp`). Não combina com `PES17_FRAMEGEN` (o framegen vence e o display fps é ignorado). UI: Settings > Taxa de quadros > "FPS na tela".
+- **Áudio mudo de verdade**: `PES17_NO_AUDIO=2` (o app manda 2 quando Som está desligado). O XMA continua recebendo pacotes e atualizando offsets/loops, mas não chama FFmpeg: produz silêncio (`runtime/apu/xma.cpp`). `=1` mantém o comportamento antigo (só sem saída).
+- **Aniso**: `PES17_MAX_ANISO` agora tem slider (Automático/1/2/4/8/16) em Settings.
+- **Small passes**: `PES17_SMALL_PASSES` exposto como switch (recorta a torcida; usar com crowd off).
+- **Escala de cena** ganhou 33% e 40% (Settings e Quick Graphics); `Prefs.sceneScalePercent` aceita 30..100.
+- Strings en/pt-BR adicionadas; `docs/switches.md` atualizado.
+
+Ainda não medido no aparelho. Próximo passo: build, testar FPS na tela (30/24 e 60/24), comparar com off, e medir `PES17_GPU_TIMING`/`PES17_STUTTERS`.
 
 ## Objetivo e aparelho-alvo
 

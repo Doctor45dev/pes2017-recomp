@@ -18,6 +18,7 @@
 #include "texture_cache.h"
 #include "texture_formats.h"
 #include "../internal.h"
+#include "../../frame_rate.h"
 #include "../texture.h"
 #include "../gpu.h"
 #include "../../log.h"
@@ -1084,7 +1085,11 @@ void vk::renderer::Swap(uint32_t frontBuffer)
     VkImage present = g.present[index];
     NoteSwapSource(found->second.newest,
                    frame.writtenFrame == UINT64_MAX ? -1 : int64_t(g.frames) - int64_t(frame.writtenFrame), index);
-    vk::WaitUntilTaken(g.presentSerial[index]);
+    // With a display rate of its own (PES17_DISPLAY_FPS) the window is not the
+    // title's clock: it shows one frame in N while the swap keeps PaceSwap()'s
+    // rate, so waiting for the last presented frame to be taken would drag the
+    // match down to the screen's rate.
+    if (!frame_rate::DisplayActive()) vk::WaitUntilTaken(g.presentSerial[index]);
 
     RecordBarrier(frame.image, VK_IMAGE_ASPECT_COLOR_BIT,
                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,

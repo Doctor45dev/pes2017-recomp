@@ -45,8 +45,8 @@ class Prefs(context: Context) {
      * 50 to 100). 75 matches the runtime's own default for a phone.
      */
     var sceneScalePercent: Int
-        get() = store.getInt(KEY_SCENE_SCALE, 75).coerceIn(50, 100)
-        set(value) = store.edit().putInt(KEY_SCENE_SCALE, value.coerceIn(50, 100)).apply()
+        get() = store.getInt(KEY_SCENE_SCALE, 75).coerceIn(30, 100)
+        set(value) = store.edit().putInt(KEY_SCENE_SCALE, value.coerceIn(30, 100)).apply()
 
     /**
      * How much larger the match ball is drawn, in percent (PES17_BALL_SCALE, 100 to 300): the ball
@@ -272,6 +272,35 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_RENDER_SKIP, false)
         set(value) = store.edit().putBoolean(KEY_RENDER_SKIP, value).apply()
 
+    /**
+     * Frames a second that reach the screen, separately from the title's own
+     * rate (PES17_DISPLAY_FPS). 0 is off: every finished frame is shown. 24
+     * with the match at 30 is the "one frame in five fewer" mode -- the match
+     * keeps its speed and the GPU draws and presents less. Off by default;
+     * frame generation builds frames between real ones, so the two do not mix.
+     */
+    var displayFps: Int
+        get() = store.getInt(KEY_DISPLAY_FPS, 0).coerceIn(0, 60)
+        set(value) = store.edit().putInt(KEY_DISPLAY_FPS, value.coerceIn(0, 60)).apply()
+
+    /**
+     * Cap on the title's anisotropic filtering (PES17_MAX_ANISO), 1 to 16, or
+     * 0 to leave the runtime's per-device default (4 on Android).
+     */
+    var maxAniso: Int
+        get() = store.getInt(KEY_MAX_ANISO, 0).coerceIn(0, 16)
+        set(value) = store.edit().putInt(KEY_MAX_ANISO, value.coerceIn(0, 16)).apply()
+
+    /**
+     * Open each render pass over only the area its draws touch
+     * (PES17_SMALL_PASSES). It saved about 20% of pass GPU time in the author's
+     * test but clipped the crowd's data passes, so it is for turning the crowd
+     * off first.
+     */
+    var smallPasses: Boolean
+        get() = store.getBoolean(KEY_SMALL_PASSES, false)
+        set(value) = store.edit().putBoolean(KEY_SMALL_PASSES, value).apply()
+
     // ---- sound ------------------------------------------------------------
 
     var audioEnabled: Boolean
@@ -428,6 +457,9 @@ class Prefs(context: Context) {
         private const val KEY_60HZ = "prefer60Hz"
         private const val KEY_SUSTAINED = "sustainedPerformance"
         private const val KEY_RENDER_SKIP = "renderSkip"
+        private const val KEY_DISPLAY_FPS = "displayFps"
+        private const val KEY_MAX_ANISO = "maxAniso"
+        private const val KEY_SMALL_PASSES = "smallPasses"
         private const val KEY_AUDIO = "audio"
         private const val KEY_TOUCH = "touchControls"
         private const val KEY_GAMEPAD = "gamepad"

@@ -9,6 +9,7 @@
 // bits into its input buffer, and the title's XAudio2 loops sounds by having
 // the decoder jump from loop_end back to loop_start.
 #include "xma.h"
+#include "../env.h"
 #include "../guest.h"
 #include "../diagnostics.h"
 #include "../log.h"
@@ -33,6 +34,21 @@ namespace
     constexpr uint32_t kWindow = 0x7FEA0000u;
     constexpr uint32_t kContextCount = 320;
     constexpr uint32_t kContextSize = 64;
+
+    // PES17_NO_AUDIO=2 (or "decode"): the title keeps feeding the XMA engine,
+    // but nothing is decoded. Silent PCM is produced and the packet, loop and
+    // ring bookkeeping still runs, so nothing the title waits on changes; it
+    // only loses the FFmpeg work, which on a two-big-core phone is CPU the
+    // match can use. PES17_NO_AUDIO=1 keeps the old meaning (no output only).
+    bool SkipDecode()
+    {
+        static const bool skip = [] {
+            const char* value = std::getenv("PES17_NO_AUDIO");
+            if (!value) return false;
+            return std::strcmp(value, "decode") == 0 || std::atoi(value) >= 2;
+        }();
+        return skip;
+    }
 
     // Register indices (byte offset / 4) inside the window.
     enum : uint32_t
@@ -776,10 +792,15 @@ namespace
             xmaFrame_.fill(0);
             const uint32_t paddingStart = uint32_t(uint8_t(stream.Copy(xmaFrame_.data() + 1, info.currentFrameSize)));
             PreparePacket(info.currentFrameSize, paddingStart);
-            if (PrepareDecoder(int(data->sample_rate), bool(data->is_stereo)) && DecodePacket())
+            const bool silent = SkipDecode();
+            if (silent || (PrepareDecoder(int(data->sample_rate), bool(data->is_stereo)) && DecodePacket()))
             {
-                framesDecoded++;
-                ConvertFrame(bool(data->is_stereo));
+                if (silent) rawFrame_.fill(0);
+                else
+                {
+                    framesDecoded++;
+                    ConvertFrame(bool(data->is_stereo));
+                }
                 remainingSubframes_ = uint8_t(4 << data->is_stereo);
                 loopFrameOutputLimit_ = isLoopEndFrame ? uint8_t((data->loop_subframe_end + 1) << data->is_stereo) : 0;
                 if (loopStartSkipPending_)

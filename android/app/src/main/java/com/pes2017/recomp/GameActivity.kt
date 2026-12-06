@@ -23,6 +23,7 @@ import android.os.VibratorManager
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -447,6 +448,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                     holder.setFixedSize(wantedWidth, wantedHeight)
                     return
                 }
+                applyFrameRateHint()
                 NativeBridge.nativeSurfaceChanged(holder.surface, width, height, refreshHz())
             }
 
@@ -750,7 +752,9 @@ class GameActivity : AppCompatActivity(), NativeListener {
         // Everything here is one of the runtime's own switches
         // (docs/switches.md); the app just fills them in.
         NativeBridge.nativeSetOption("PES17_FULLSCREEN", "1")
-        NativeBridge.nativeSetOption("PES17_NO_AUDIO", if (prefs.audioEnabled) "" else "1")
+        // 2 is the runtime's "no output and no decode" value: the title still
+        // feeds XMA but no frame is decoded, which is CPU the match can use.
+        NativeBridge.nativeSetOption("PES17_NO_AUDIO", if (prefs.audioEnabled) "" else "2")
         NativeBridge.nativeSetOption("PES17_NO_MSAA", if (prefs.multisampling) "0" else "1")   // "0", not unset: perf.cpp defaults an unset one to 1
         if (prefs.renderScale in 1..3) {
             NativeBridge.nativeSetOption("PES17_SCALE", prefs.renderScale.toString())
@@ -787,6 +791,18 @@ class GameActivity : AppCompatActivity(), NativeListener {
             else -> ""
         }
         NativeBridge.nativeSetOption("PES17_FPS_LIMIT", fpsOverride?.takeIf { it.isNotEmpty() } ?: fpsLimit)
+        // A screen rate of its own (PES17_DISPLAY_FPS): the match keeps the limit
+        // above and the window shows this many frames a second, dropping the
+        // draws of the ones in between. Off leaves the window's own rate.
+        NativeBridge.nativeSetOption(
+            "PES17_DISPLAY_FPS",
+            if (prefs.displayFps > 0) prefs.displayFps.toString() else "",
+        )
+        NativeBridge.nativeSetOption(
+            "PES17_MAX_ANISO",
+            if (prefs.maxAniso > 0) prefs.maxAniso.toString() else "",
+        )
+        NativeBridge.nativeSetOption("PES17_SMALL_PASSES", if (prefs.smallPasses) "1" else "")
         NativeBridge.nativeSetOption(
             "PES17_ASPECT",
             if (prefs.widescreen) String.format(Locale.US, "%.4f", screenAspect()) else "",
@@ -1051,6 +1067,34 @@ class GameActivity : AppCompatActivity(), NativeListener {
 
     // ---- lifecycle ---------------------------------------------------------------------
 
+    /**
+     * Tells the compositor the rate this surface is produced at (API 30+).
+     * preferredRefreshRate below picks a display mode, but this hint is what
+     * the frame scheduler and the display pipeline use to give each frame a
+     * budget; without it a app that swaps at 60 on a 60 Hz screen can be
+     * treated as if it were a 30 fps one. Called once the surface exists and
+     * again on resume, since the hint is dropped with the surface.
+     */
+    private fun applyFrameRateHint() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val surface = try { surfaceView.holder.surface } catch (_: Exception) { null }
+        if (surface == null || !surface.isValid) return
+        val target = when {
+            prefs.frameGeneration -> 60f
+            prefs.prefer60Hz -> 60f
+            else -> prefs.fpsLimit.toFloat()
+        }
+        try {
+            surface.setFrameRate(
+                target,
+                if (target >= 55f) Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
+                else Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+            )
+        } catch (_: IllegalArgumentException) {
+            // A rate the display cannot hold is not fatal: the mode request stands.
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         goFullscreen()
@@ -1076,6 +1120,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
             }
             window.attributes = attributes
         }
+        applyFrameRateHint()
         if (!started) return
         NativeBridge.nativeSetPaused(false)
         setGameState(playing = true)

@@ -307,6 +307,17 @@
     <string name="fps_limit">Frame rate limit: %1$d FPS</string>
     <string name="fps_limit_off">Frame rate limit: off (60 FPS)</string>
     <string name="fps_limit_hint">Takes the match off the 60 Hz pacing and limits it to this many frames a second (PES17_FPS_LIMIT). Lower is cooler and longer-lasting. On a 60 Hz screen 30 gives the most even motion; 35 to 55 can judder.</string>
+
+    <string name="display_fps_off">Screen frame rate: off (every frame)</string>
+    <string name="display_fps">Screen frame rate: %1$d FPS</string>
+    <string name="display_fps_hint">Shows this many frames a second while the match keeps its own rate above (PES17_DISPLAY_FPS): the GPU draws and presents only the frames the screen gets, and the match keeps its speed. 24 with the match at 30 is the \u201cone frame in five fewer\u201d mode. Frame generation replaces this when it is on. Takes effect after a restart.</string>
+
+    <string name="aniso_auto">Anisotropic filtering: automatic (4\u00d7)</string>
+    <string name="aniso_value">Anisotropic filtering: %1$d\u00d7</string>
+    <string name="aniso_hint">Caps how sharply the pitch is filtered at a distance (PES17_MAX_ANISO). Automatic is 4\u00d7 on Android; 1\u20132\u00d7 is faster on a weak GPU, 8\u201316\u00d7 is sharper. Takes effect after a restart.</string>
+
+    <string name="small_passes">Smaller render passes</string>
+    <string name="small_passes_hint">Opens each render pass only over the area its draws touch (PES17_SMALL_PASSES). It saved about 20% of the GPU\u2019s pass time in the author\u2019s test but clipped the crowd\u2019s data passes, so use it with the stadium crowd off. Takes effect after a restart.</string>
     <string name="low_memory">Low-memory mode</string>
     <string name="low_memory_hint">Skips the large vertex shadow buffer (PES17_NO_SHADOW). Use it on 6 GB phones or less, or if the match is killed in the background.</string>
     <string name="texture_budget_auto">Texture memory: chosen for this phone</string>
@@ -317,6 +328,7 @@
     <string name="show_stats">Show FPS counter</string>
     <string name="hide_stats">Hide frames per second</string>
     <string name="audio_on">Sound</string>
+    <string name="audio_hint">Off opens no playback device and also stops the XMA decoder (PES17_NO_AUDIO=2): the title still feeds it, but silent frames are produced instead of decoded, which is CPU the match can use. Takes effect after a restart.</string>
     <string name="touch_controls">On-screen controls</string>
     <string name="use_gamepad">Use a physical controller</string>
     <string name="gamepad_p2">Physical controller is player 2 (testing)</string>
