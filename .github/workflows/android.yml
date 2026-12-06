@@ -73,14 +73,25 @@ jobs:
 
       # A fresh runner generates a fresh debug keystore, so every build used to
       # have a different signing key and could not update over the previous
-      # install (INSTALL_FAILED_UPDATE_INCOMPATIBLE). Keep the first generated
-      # keystore in the cache: every later build reuses it, and updates work.
-      # Changing this key means the next APK only installs after an uninstall.
-      - name: Reuse the debug signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: android-debug-keystore-v1
+      # install (INSTALL_FAILED_UPDATE_INCOMPATIBLE). The key in the repository
+      # secrets signs every build, so updates work; without the secret the build
+      # falls back to the runner's own key as before.
+      - name: Restore the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.PES17_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/debug.keystore
+            {
+              echo "PES17_KEYSTORE=debug.keystore"
+              echo "PES17_KEYSTORE_PASSWORD=android"
+              echo "PES17_KEY_ALIAS=androiddebugkey"
+              echo "PES17_KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the repository key."
+          else
+            echo "No PES17_KEYSTORE_B64 secret; using the runner's debug key."
+          fi
 
       - name: Build debug APK
         working-directory: android
