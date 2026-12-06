@@ -71,6 +71,17 @@ jobs:
           key: gradle-${{ hashFiles('**/*.gradle.kts', '**/*.gradle', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
+      # A fresh runner generates a fresh debug keystore, so every build used to
+      # have a different signing key and could not update over the previous
+      # install (INSTALL_FAILED_UPDATE_INCOMPATIBLE). Keep the first generated
+      # keystore in the cache: every later build reuses it, and updates work.
+      # Changing this key means the next APK only installs after an uninstall.
+      - name: Reuse the debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       - name: Build debug APK
         working-directory: android
         env:
